@@ -1,0 +1,301 @@
+
+.bottom-nav[data-v-44b55bac] {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		height: 50px;
+		background-color: #ffffff;
+		display: flex;
+		justify-content: space-around;
+		align-items: center;
+		border-top: none;
+		padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item[data-v-44b55bac] {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 100%;
+}
+.nav-icon-img[data-v-44b55bac] {
+		width: 22px;
+		height: 22px;
+}
+.nav-text[data-v-44b55bac] {
+		font-size: 10px;
+		color: #7A7E83;
+		margin-top: 2px;
+}
+.nav-item.active .nav-text[data-v-44b55bac] {
+		color: #3cc51f;
+}
+
+
+.container {
+  padding: 12px;
+  padding-bottom: 80px;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+.header { margin-bottom: 10px; text-align: center;
+}
+.title { font-size: 20px; font-weight: 700;
+}
+.subtitle { margin-top:10px; color:#666;
+}
+.meta { background:#fff; padding:12px; border-radius:12px; margin-bottom:10px;
+}
+.meta-row { margin-bottom:10px;
+}
+.meta-row.two { display:flex; flex-direction: row; flex-wrap: nowrap;
+}
+.meta-row.two .cell {
+}
+.meta-row.one {
+}
+.pair { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color:#333;
+}
+.meta .pair { font-size: 13px;
+}
+.section { background:#fff; padding:12px; border-radius:8px;
+}
+.section-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #e0e0e0;
+  text-align: center;
+}
+.info-section {
+  background-color: #fff;
+  margin-bottom: 10px;
+  border-radius: 5px;
+  padding: 15px 10px;
+  box-shadow: 0 1px 5px rgba(170, 85, 255, 0.1);
+}
+.info-grid {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 5px;
+}
+.info-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.info-row .info-cell:first-child {
+  padding-left: 10px;
+}
+.info-cell-right {
+  padding-left: 40px;
+}
+.info-cell {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.info-cell .info-label-inline { margin-right: 0px;
+}
+.info-label-inline {
+  font-size: 11px;
+  color: #666;
+  white-space: nowrap;
+  display: flex;
+  width: 60px;
+  flex-shrink: 0;
+}
+.info-cell-right .info-label-inline {
+  width: 45px;
+}
+.info-label-tight {
+  width: 45px;
+}
+.info-label-indent {
+  margin-left: 0;
+}
+.info-value-inline {
+  font-size: 11px;
+  color: #333;
+  margin-left: 6px;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.material-status-text {
+  font-weight: 700;
+}
+.status-text {
+  font-weight: 700;
+}
+.status-pending {
+  color: #ff9500;
+}
+.status-approved {
+  color: #333333;
+}
+.status-confirm {
+  color: #00aa00;
+}
+.status-rejected {
+  color: #ff3b30;
+  text-decoration: line-through;
+}
+.status-outbound {
+  color: #55aaff;
+}
+.table-scroll { width: 100%;
+}
+.table {
+	/* 表格宽度 */
+  min-width: 520px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.thead, .tr {
+  display:flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  padding:0;
+  margin-bottom:0;
+}
+.th, .td {
+  font-size: 11px;
+  color: #666;
+  text-align: center;
+  padding: 7px 6px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-right: 1px solid #e0e0e0;
+}
+.thead .th {
+  font-size: 12px;
+  font-weight: 700;
+  color: #333;
+}
+.table-comp .td.project.expanded { white-space: normal; overflow: visible; text-overflow: clip;
+}
+.thead {
+  background-color: #dadada;
+  border-left: 1px solid #e0e0e0;
+}
+.tr {
+  background-color: #fff;
+  border-left: 1px solid #e0e0e0;
+}
+.tbody .tr {
+  border-top: 1px solid #e0e0e0;
+}
+.td.idx, .th.idx { text-align: center;
+}
+.td.qty, .th.qty { text-align: center;
+}
+.actions {
+  display:flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-top:15px;
+  overflow-x: auto;
+}
+.btn {
+  flex:1;
+  height:40px;
+  padding:0 4px;
+  margin:0 4px;
+  border-radius:6px;
+  background:#eee;
+  text-align:center;
+  white-space: nowrap;
+}
+.btn.back-btn { background:#fffae8; color:#333;
+}
+.btn.pdf-btn { background:#f56c6c; color:#fff;
+}
+.btn.excel-btn { background:#55a130; color:#fff;
+}
+.btn.primary { background:#55aaff; color:#fff;
+}
+.btn.warn { background:#e20000; color:#fff;
+}
+.btn.success { background:#67c23a; color:#fff;
+}
+.btn.danger { background:#f56c6c; color:#fff;
+}
+
+/* 特殊状态样式 */
+.status-section { margin-top:12px;
+}
+.status-row { margin-bottom:8px;
+}
+.status-pill { padding:4px 10px; border-radius:14px; font-size:13px; background:#f5f5f5; color:#333;
+}
+.status-pill.st-pending { color:#ff9500; border:1px solid #ff9500;
+}
+.status-pill.st-approved { color:#333; border:1px solid #333;
+}
+.status-pill.st-rejected { color:#ff3b30; border:1px solid #ff3b30;
+}
+.status-pill.st-completed { color:#55aaff; border:1px solid #55aaff;
+}
+.status-pill.st-canceled { color:#999; border:1px solid #999;
+}
+.status-grid { display:flex; flex-direction: row; flex-wrap: wrap;
+}
+.status-item { background:#fafafa; padding:8px; border-radius:6px;
+}
+.btn.cancel { background:#800080; color:#fff;
+}
+
+/* 列宽度定义 */
+.th.idx, .td.idx { min-width: 40px; max-width: 40px; width: 40px;
+}
+.th.wh, .td.wh { min-width: 80px; max-width: 80px; width: 80px;
+}
+.th.code, .td.code { min-width: 90px; max-width: 90px; width: 90px;
+}
+.th.name, .td.name { min-width: 90px; max-width: 90px; width: 90px;
+}
+.th.spec, .td.spec { min-width: 90px; max-width: 90px; width: 90px;
+}
+.th.unit, .td.unit { min-width: 40px; max-width: 40px; width: 40px;
+}
+.th.qty, .td.qty { min-width: 90px; max-width: 90px; width: 90px;
+}
+
+/* 组成明细表列宽度 */
+.table-comp .th.idx, .table-comp .td.idx { min-width: 40px; max-width: 40px; width: 40px;
+}
+.table-comp .th.project, .table-comp .td.project { min-width: 110px; max-width: 110px; width: 110px;
+}
+.table-comp .th.code, .table-comp .td.code { min-width: 70px; max-width: 70px; width: 70px;
+}
+.table-comp .th.name, .table-comp .td.name { min-width: 70px; max-width: 70px; width: 70px;
+}
+.table-comp .th.spec, .table-comp .td.spec { min-width: 90px; max-width: 0px; width: 90px;
+}
+.table-comp .th.unit, .table-comp .td.unit { min-width: 40px; max-width: 40px; width: 40px;
+}
+.table-comp .th.qty, .table-comp .td.qty { min-width: 60px; max-width: 60px; width: 60px;
+}
+.table-comp .th.remark, .table-comp .td.remark { min-width: 40px; max-width: 40px; width: 40px;
+}

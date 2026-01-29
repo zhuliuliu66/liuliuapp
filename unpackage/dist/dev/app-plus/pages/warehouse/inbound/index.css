@@ -1,0 +1,457 @@
+
+.bottom-nav[data-v-44b55bac] {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		height: 50px;
+		background-color: #ffffff;
+		display: flex;
+		justify-content: space-around;
+		align-items: center;
+		border-top: none;
+		padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item[data-v-44b55bac] {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 100%;
+}
+.nav-icon-img[data-v-44b55bac] {
+		width: 22px;
+		height: 22px;
+}
+.nav-text[data-v-44b55bac] {
+		font-size: 10px;
+		color: #7A7E83;
+		margin-top: 2px;
+}
+.nav-item.active .nav-text[data-v-44b55bac] {
+		color: #3cc51f;
+}
+
+
+.container {
+		background: #ffffff;
+		min-height: 100vh;
+		padding: 0 0 70px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		position: relative;
+		box-sizing: border-box;
+}
+
+	/* 系统标题区域 */
+.system-header {
+		background-color: #f8f9fa;
+		padding: 20px 0 15px;
+		border-bottom: 1px solid #e9ecef;
+		position: relative;
+		overflow: hidden;
+		width: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+}
+.title-container {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		position: relative;
+		z-index: 2;
+}
+.system-title {
+		font-size: 28px;
+		font-weight: 700;
+		color: #2c3e50;
+		margin-bottom: 8px;
+		text-align: center;
+		letter-spacing: 1px;
+		position: relative;
+		z-index: 3;
+}
+.title-underline {
+		width: 80px;
+		height: 4px;
+		background: linear-gradient(90deg, #4e73df, #00b4d8);
+		margin: 0 auto;
+		border-radius: 2px;
+}
+
+	/* 功能模块样式（与出库页面保持一致） */
+.modules-container {
+		width: 100%;
+		padding: 0 20px 0;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		background-color: #ffffff;
+}
+.module-row {
+		display: flex;
+		flex-wrap: nowrap;
+		justify-content: center;
+}
+.modules-container .module-item {
+		flex: 0 0 33.33%;
+		max-width: 120px;
+		margin: 0 6px 6px;
+}
+.module-item {
+		width: 100%;
+		min-height: 96px;
+		padding: 10px 6px 4px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-start;
+		position: relative;
+		transition: all 0.3s ease;
+		box-sizing: border-box;
+		flex-shrink: 0;
+}
+.module-item:active {
+		transform: scale(0.95);
+}
+.module-icon {
+		width: 48px;
+		height: 48px;
+		background: linear-gradient(135deg, #4A90E2, #357ABD);
+		border-radius: 12px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-bottom: 6px;
+		box-shadow: 0 6px 10px rgba(74, 144, 226, 0.4);
+}
+.icon-text {
+		font-size: 13px;
+		color: #ffffff;
+		font-weight: bold;
+}
+.module-text {
+		font-size: 12px;
+		color: #333333;
+		font-weight: normal;
+		text-align: center;
+		margin-bottom: 0;
+		line-height: 1.2;
+}
+.module-arrow {
+		display: none;
+}
+	
+	/* 内容区域样式 */
+.content {
+		padding: 0.125rem 0.3125rem 0.3125rem;
+		margin-top: 0;
+		width: 100%;
+}
+	
+	/* 工具栏样式 */
+.toolbar {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: 10px;
+}
+.search-container {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		margin-bottom: 10px;
+}
+.search-input {
+		width: 250px;
+		max-width: 100%;
+		padding: 0.625rem 1.875rem 0.625rem 0.625rem;
+		border: 0.0625rem solid #ddd;
+		border-radius: 0.25rem;
+		font-size: 0.875rem;
+		background: #ffffff;
+}
+.search-icon {
+		margin-left: 8px;
+		font-size: 0.75rem;
+		color: #999;
+}
+.action-buttons {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex-wrap: nowrap;
+}
+.edit-btn, .select-all-btn, .delete-btn, .cancel-btn, .complete-btn { margin-right: 10px;
+}
+	
+	/* 按钮样式 */
+.edit-btn {
+		background: #007bff;
+		color: white;
+		border: none;
+		width: 90px;
+		height: 35px;
+		border-radius: 0.25rem;
+		font-size: 14px;
+		margin: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+}
+.select-all-btn {
+		background: #17a2b8;
+		color: white;
+		border: none;
+		width: 90px;
+		height: 35px;
+		border-radius: 0.25rem;
+		font-size: 14px;
+		margin: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+}
+.delete-btn {
+		background: #dc3545;
+		color: white;
+		border: none;
+		width: 90px;
+		height: 35px;
+		border-radius: 0.25rem;
+		font-size: 14px;
+		margin: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+}
+.cancel-btn {
+		background: #6c757d;
+		color: white;
+		border: none;
+		width: 90px;
+		height: 35px;
+		border-radius: 0.25rem;
+		font-size: 14px;
+		margin: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+}
+.complete-btn {
+		background: #28a745;
+		color: white;
+		border: none;
+		width: 90px;
+		height: 35px;
+		border-radius: 0.25rem;
+		font-size: 14px;
+		margin: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+}
+	
+	/* 表格样式 */
+.table-container {
+		width: 350px;
+		max-width: 100%;
+		margin: 0 auto;
+		border: 1px solid #e0e0e0;
+		border-radius: 8px;
+		overflow: hidden;
+}
+.table-header {
+		display: flex;
+		background-color: #f5f5f5;
+		border-bottom: 1px solid #e0e0e0;
+}
+.header-cell {
+		padding: 0 8px;
+		text-align: center;
+		font-weight: bold;
+		font-size: 13px;
+		border-right: 1px solid #e0e0e0;
+		height: 32px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+}
+.header-cell:last-child {
+		border-right: none;
+}
+.col-1 { width: 10%;
+}
+.col-2 { width: 15%;
+}
+.col-3 { width: 50%;
+}
+.col-4 { width: 25%;
+}
+.col-select {
+		width: 40px;
+		flex: 0 0 40px;
+}
+.col-index {
+		width: 35px;
+		flex: 0 0 35px;
+}
+.status-col {
+		width: 60px;
+		flex: 0 0 60px;
+}
+.col-name {
+		width: 120px;
+		flex: 0 0 120px;
+}
+.col-detail {
+		width: 60px;
+		flex: 0 0 60px;
+}
+.table-content {
+		max-height: 18.75rem;
+}
+.table-row {
+		display: flex;
+		border-bottom: 1px solid #f0f0f0;
+		height: 32px;
+}
+.table-row:last-child {
+		border-bottom: none;
+}
+.row-even {
+		background-color: #fafafa;
+}
+.row-odd {
+		background-color: #ffffff;
+}
+.table-cell {
+		padding: 0 8px;
+		text-align: center;
+		font-size: 12px;
+		border-right: 1px solid #f0f0f0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		word-break: break-all;
+		height: 32px;
+}
+.table-cell:last-child {
+		border-right: none;
+}
+.inbound-name-cell {
+		justify-content: flex-start;
+		padding-left: 0.625rem;
+}
+.inbound-name-text {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		max-width: 100%;
+		display: inline-block;
+}
+.inbound-name-text.expanded {
+		white-space: normal;
+		word-break: break-all;
+}
+.btn-detail {
+		background-color: transparent;
+		color: #007bff;
+		padding: 0;
+		border-radius: 0;
+		font-size: 13px;
+		text-align: center;
+}
+	
+	/* 状态标签样式 */
+.status-tag {
+		padding: 0;
+		border-radius: 0;
+		font-size: 11px;
+		color: #333;
+		text-align: center;
+		background-color: transparent;
+}
+.inbound-name-cell .inbound-name-text {
+		font-size: 11px;
+}
+.col-detail .btn-detail {
+		font-size: 11px;
+}
+.status-pending {
+		font-weight: 700;
+		color: #ff9500;
+}
+.status-approved {
+		color: #333;
+}
+.status-rejected {
+		color: #ff3b30;
+		text-decoration: line-through;
+}
+.status-completed {
+		color: #333;
+}
+.status-draft {
+		color: #333;
+}
+	
+	/* 空状态样式 */
+.empty-state {
+		padding: 1.875rem 0;
+		text-align: center;
+}
+.empty-text {
+		font-size: 0.9375rem;
+		color: #999;
+}
+.refresh-bar {
+		padding: 8px 0 12px;
+		display: flex;
+		justify-content: center;
+		background-color: #ffffff;
+}
+.refresh-btn {
+		padding: 4px 14px;
+		font-size: 12px;
+		border-radius: 4px;
+		border: 1px solid #4a90e2;
+		color: #4a90e2;
+		background-color: #ffffff;
+}
+	
+	/* 分页样式 */
+.pagination {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-top: 0.9375rem;
+		padding: 0 0.625rem;
+}
+.page-btn {
+		background-color: #007bff;
+		color: white;
+		border: none;
+		padding: 0.46875rem 0.9375rem;
+		border-radius: 0.25rem;
+		font-size: 0.875rem;
+}
+.page-btn[disabled] {
+		background-color: #ccc;
+}
+.page-info {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+}
+.page-text, .total-text {
+		font-size: 0.8125rem;
+		color: #666;
+		margin: 0.15625rem 0;
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "IndexName": "projectName",
+    "MgoKeySchema": {
+      "MgoIndexKeys": [
+        {
+          "Name": "projectName",
+          "Direction": "1"
+        }
+      ],
+      "MgoIsUnique": false
+    }
+  }
+]

@@ -1,0 +1,99 @@
+<svg width="300" height="300" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 渐变背景 -->
+    <radialGradient id="settlementBg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ffecd2;stop-opacity:0.3"/>
+      <stop offset="100%" style="stop-color:#fcb69f;stop-opacity:0.1"/>
+    </radialGradient>
+    
+    <!-- 计算器渐变 -->
+    <linearGradient id="calcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:0.6"/>
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:0.4"/>
+    </linearGradient>
+    
+    <!-- 金币渐变 -->
+    <linearGradient id="coinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f7971e;stop-opacity:0.7"/>
+      <stop offset="100%" style="stop-color:#ffd200;stop-opacity:0.5"/>
+    </linearGradient>
+    
+    <!-- 图表渐变 -->
+    <linearGradient id="chartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#56ab2f;stop-opacity:0.6"/>
+      <stop offset="100%" style="stop-color:#a8e6cf;stop-opacity:0.4"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- 背景圆 -->
+  <circle cx="150" cy="150" r="140" fill="url(#settlementBg)" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+  
+  <!-- 计算器主体 -->
+  <rect x="100" y="90" width="100" height="130" fill="url(#calcGrad)" rx="8"/>
+  
+  <!-- 计算器屏幕 -->
+  <rect x="110" y="100" width="80" height="25" fill="rgba(0,0,0,0.3)" rx="4"/>
+  <text x="185" y="118" text-anchor="end" font-family="Arial" font-size="14" fill="rgba(255,255,255,0.8)">¥12,345</text>
+  
+  <!-- 计算器按键 -->
+  <rect x="115" y="135" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="135" y="135" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="155" y="135" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="175" y="135" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  
+  <rect x="115" y="155" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="135" y="155" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="155" y="155" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="175" y="155" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  
+  <rect x="115" y="175" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="135" y="175" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="155" y="175" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="175" y="175" width="15" height="15" fill="url(#chartGrad)" rx="2"/>
+  
+  <rect x="115" y="195" width="35" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="155" y="195" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="175" y="195" width="15" height="15" fill="url(#chartGrad)" rx="2"/>
+  
+  <!-- 金币 -->
+  <circle cx="220" cy="120" r="18" fill="url(#coinGrad)"/>
+  <circle cx="220" cy="120" r="12" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+  <text x="220" y="125" text-anchor="middle" font-family="Arial" font-size="12" fill="rgba(255,255,255,0.8)" font-weight="bold">¥</text>
+  
+  <circle cx="240" cy="140" r="15" fill="url(#coinGrad)"/>
+  <circle cx="240" cy="140" r="10" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+  <text x="240" y="144" text-anchor="middle" font-family="Arial" font-size="10" fill="rgba(255,255,255,0.8)" font-weight="bold">¥</text>
+  
+  <circle cx="250" cy="160" r="12" fill="url(#coinGrad)"/>
+  <circle cx="250" cy="160" r="8" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+  <text x="250" y="163" text-anchor="middle" font-family="Arial" font-size="8" fill="rgba(255,255,255,0.8)" font-weight="bold">¥</text>
+  
+  <!-- 财务报表 -->
+  <rect x="60" y="160" width="35" height="50" fill="rgba(255,255,255,0.4)" rx="3"/>
+  <line x1="65" y1="170" x2="90" y2="170" stroke="rgba(100,100,100,0.5)" stroke-width="1"/>
+  <line x1="65" y1="175" x2="85" y2="175" stroke="rgba(100,100,100,0.5)" stroke-width="1"/>
+  <line x1="65" y1="180" x2="88" y2="180" stroke="rgba(100,100,100,0.5)" stroke-width="1"/>
+  <line x1="65" y1="185" x2="82" y2="185" stroke="rgba(100,100,100,0.5)" stroke-width="1"/>
+  <line x1="65" y1="190" x2="90" y2="190" stroke="rgba(100,100,100,0.5)" stroke-width="1"/>
+  <line x1="65" y1="195" x2="87" y2="195" stroke="rgba(100,100,100,0.5)" stroke-width="1"/>
+  <line x1="65" y1="200" x2="85" y2="200" stroke="rgba(100,100,100,0.5)" stroke-width="1"/>
+  
+  <!-- 柱状图 -->
+  <rect x="210" y="190" width="8" height="30" fill="url(#chartGrad)" rx="2"/>
+  <rect x="220" y="180" width="8" height="40" fill="url(#chartGrad)" rx="2"/>
+  <rect x="230" y="185" width="8" height="35" fill="url(#chartGrad)" rx="2"/>
+  <rect x="240" y="175" width="8" height="45" fill="url(#chartGrad)" rx="2"/>
+  
+  <!-- 装饰性连接线 -->
+  <path d="M 60 60 Q 150 40 240 60" stroke="rgba(255,255,255,0.2)" stroke-width="1" fill="none"/>
+  <path d="M 60 240 Q 150 260 240 240" stroke="rgba(255,255,255,0.2)" stroke-width="1" fill="none"/>
+  
+  <!-- 装饰点 -->
+  <circle cx="70" cy="70" r="2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="230" cy="70" r="2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="70" cy="230" r="2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="230" cy="230" r="2" fill="rgba(255,255,255,0.3)"/>
+  
+  <!-- 数据流线条 -->
+  <path d="M 50 150 Q 100 130 150 150 Q 200 170 250 150" stroke="rgba(255,255,255,0.15)" stroke-width="1" fill="none" stroke-dasharray="3,3"/>
+</svg>

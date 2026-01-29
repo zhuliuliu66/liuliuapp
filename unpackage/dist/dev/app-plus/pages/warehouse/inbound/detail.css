@@ -1,0 +1,351 @@
+
+.bottom-nav[data-v-44b55bac] {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		height: 50px;
+		background-color: #ffffff;
+		display: flex;
+		justify-content: space-around;
+		align-items: center;
+		border-top: none;
+		padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item[data-v-44b55bac] {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 100%;
+}
+.nav-icon-img[data-v-44b55bac] {
+		width: 22px;
+		height: 22px;
+}
+.nav-text[data-v-44b55bac] {
+		font-size: 10px;
+		color: #7A7E83;
+		margin-top: 2px;
+}
+.nav-item.active .nav-text[data-v-44b55bac] {
+		color: #3cc51f;
+}
+
+
+.detail-container[data-v-75caa2ec] {
+	padding: 20px 20px 80px;
+	background-color: #f1f1f1;
+	min-height: 100vh;
+	box-sizing: border-box;
+}
+.page-header[data-v-75caa2ec] {
+	background-color: #fff;
+	padding: 15px 10px;
+	margin-bottom: 10px;
+	border-radius: 5px;
+	box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
+	text-align: center;
+}
+.page-title[data-v-75caa2ec] {
+	font-size: 18px;
+	font-weight: bold;
+	color: #333;
+}
+.info-section[data-v-75caa2ec], .materials-section[data-v-75caa2ec], .attachments-section[data-v-75caa2ec], .approval-section[data-v-75caa2ec] {
+	background-color: #fff;
+	margin-bottom: 10px;
+	border-radius: 5px;
+	padding: 15px 10px;
+	box-shadow: 0 1px 5px rgba(170, 85, 255, 0.1);
+}
+.info-section .info-label-inline[data-v-75caa2ec] { text-align: right;
+}
+.info-section .info-value-inline[data-v-75caa2ec] { text-align: left;
+}
+.section-title[data-v-75caa2ec] {
+	font-size: 16px;
+	font-weight: 700;
+	color: #333;
+	margin-bottom: 10px;
+	padding-bottom: 5px;
+	border-bottom: 1px solid #e0e0e0;
+	text-align: center;
+}
+.info-grid[data-v-75caa2ec] {
+	display: flex;
+	flex-direction: column;
+	margin-bottom: 5px;
+}
+.info-grid .info-row[data-v-75caa2ec] { margin-bottom: 6px;
+}
+.info-row[data-v-75caa2ec] {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+.info-cell[data-v-75caa2ec] {
+	flex: 0 0 50%;
+	max-width: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	flex-wrap: nowrap;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+}
+.info-cell .info-label-inline[data-v-75caa2ec] { margin-right: 0;
+}
+.info-cell-full[data-v-75caa2ec] {
+	width: 100%;
+}
+.info-label[data-v-75caa2ec] {
+	font-size: 10px;
+	color: #666;
+	width: 80px;
+	flex-shrink: 0;
+}
+.info-value[data-v-75caa2ec] {
+	font-size: 10px;
+	color: #333;
+	flex: 1;
+}
+.info-label-inline[data-v-75caa2ec] {
+	font-size: 11px;
+	color: #666;
+	white-space: nowrap;
+	display: flex;
+	width: auto;
+	flex-shrink: 0;
+}
+.info-value-inline[data-v-75caa2ec] {
+	font-size: 11px;
+	color: #333;
+	margin-left: 2px;
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.status-pending[data-v-75caa2ec] {
+	color: #ff9500;
+}
+.status-approved[data-v-75caa2ec] {
+	color: #333;
+}
+.status-rejected[data-v-75caa2ec] {
+	color: #ff3b30;
+	text-decoration: line-through;
+}
+.materials-scroll[data-v-75caa2ec] {
+	width: 100%;
+}
+.materials-table[data-v-75caa2ec] {
+	min-width: 460px;
+	border: 1px solid #e0e0e0;
+	border-radius: 4px;
+	overflow: hidden;
+}
+.table-header[data-v-75caa2ec] {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	background-color: #dadada;
+	padding: 0;
+	margin-bottom: 0;
+}
+.header-cell[data-v-75caa2ec] {
+	font-size: 12px;
+	font-weight: 700;
+	color: #333;
+	text-align: center;
+	padding: 8px 6px;
+	box-sizing: border-box;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.table-row[data-v-75caa2ec] {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	border-top: 1px solid #e0e0e0;
+	background-color: #fff;
+}
+.table-row.row-odd[data-v-75caa2ec] {
+	background-color: #f7f7f7;
+}
+.table-header[data-v-75caa2ec],
+.table-row[data-v-75caa2ec] {
+	border-left: 1px solid #e0e0e0;
+}
+.header-cell[data-v-75caa2ec],
+.table-cell[data-v-75caa2ec] {
+	border-right: 1px solid #e0e0e0;
+}
+.table-cell[data-v-75caa2ec] {
+	font-size: 11px;
+	color: #666;
+	text-align: center;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 7px 6px;
+	box-sizing: border-box;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.header-cell.col-2[data-v-75caa2ec],
+.header-cell.col-3[data-v-75caa2ec],
+.header-cell.col-4[data-v-75caa2ec] {
+	text-align: left;
+}
+.table-cell.col-2[data-v-75caa2ec],
+.table-cell.col-3[data-v-75caa2ec],
+.table-cell.col-4[data-v-75caa2ec] {
+	justify-content: flex-start;
+	text-align: left;
+}
+
+/* 列宽度定义（替代 grid-template-columns）*/
+.header-cell.col-1[data-v-75caa2ec], .table-cell.col-1[data-v-75caa2ec] { min-width: 70px; max-width: 70px; width: 70px;
+}
+.header-cell.col-2[data-v-75caa2ec], .table-cell.col-2[data-v-75caa2ec] { min-width: 70px; max-width: 70px; width: 70px;
+}
+.header-cell.col-3[data-v-75caa2ec], .table-cell.col-3[data-v-75caa2ec] { min-width: 80px; max-width: 80px; width: 80px;
+}
+.header-cell.col-4[data-v-75caa2ec], .table-cell.col-4[data-v-75caa2ec] { min-width: 85px; max-width: 85px; width: 85px;
+}
+.header-cell.col-5[data-v-75caa2ec], .table-cell.col-5[data-v-75caa2ec] { min-width: 44px; max-width: 44px; width: 44px;
+}
+.header-cell.col-6[data-v-75caa2ec], .table-cell.col-6[data-v-75caa2ec] { min-width: 44px; max-width: 44px; width: 44px;
+}
+.header-cell.col-7[data-v-75caa2ec], .table-cell.col-7[data-v-75caa2ec] { min-width: 70px; max-width: 70px; width: 70px;
+}
+.table-cell.qty[data-v-75caa2ec],
+.header-cell.qty[data-v-75caa2ec] {
+	text-align: center;
+}
+.attachments-list[data-v-75caa2ec] {
+	display: flex;
+	flex-wrap: wrap;
+	margin: -5px;
+}
+.attachment-item[data-v-75caa2ec] {
+	width: 25%;
+	padding: 5px;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+.attachment-image[data-v-75caa2ec] {
+	width: 45px;
+	height: 45px;
+	border-radius: 4px;
+	background-color: #f5f5f5;
+}
+.attachment-index[data-v-75caa2ec] {
+	margin-top: 5px;
+	font-size: 12px;
+	color: #666;
+}
+.approval-form[data-v-75caa2ec] {
+	margin-top: 10px;
+}
+.form-item[data-v-75caa2ec] {
+	margin-bottom: 15px;
+}
+.form-label[data-v-75caa2ec] {
+	font-size: 14px;
+	color: #333;
+	margin-bottom: 5px;
+}
+.approval-textarea[data-v-75caa2ec] {
+	width: 100%;
+	height: 50px;
+	padding: 10px;
+	border: 1px solid #e0e0e0;
+	border-radius: 4px;
+	font-size: 13px;
+	color: #333;
+	background-color: #fff;
+	box-sizing: border-box;
+}
+.approval-buttons[data-v-75caa2ec] {
+	display: flex;
+}
+.approval-buttons .approve-btn[data-v-75caa2ec] { margin-right: 10px;
+}
+.approve-btn[data-v-75caa2ec], .reject-btn[data-v-75caa2ec] {
+	flex: 1;
+	height: 40px;
+	border-radius: 4px;
+	font-size: 14px;
+	border: none;
+}
+.approve-btn[data-v-75caa2ec] {
+	background-color: #55aaff;
+	color: #fff;
+}
+.reject-btn[data-v-75caa2ec] {
+	background-color: #e20000;
+	color: #fff;
+}
+.bottom-actions[data-v-75caa2ec] {
+	padding: 15px 0;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+.back-btn[data-v-75caa2ec] {
+	width: 100px;
+	height: 40px;
+	background-color: #fffae8;
+	color: #333;
+	border: none;
+	border-radius: 4px;
+	font-size: 14px;
+	font-weight: 700;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+.download-btn[data-v-75caa2ec] {
+	margin-left: 10px;
+	width: 100px;
+	height: 40px;
+	color: #ffffff;
+	border: none;
+	border-radius: 4px;
+	font-size: 14px;
+	font-weight: 700;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+.download-btn.pdf-btn[data-v-75caa2ec] {
+	background-color: #f56c6c;
+}
+.download-btn.excel-btn[data-v-75caa2ec] {
+	background-color: #55a130;
+}
+
+/* 添加点击效果 */
+.approve-btn[data-v-75caa2ec]:active, .reject-btn[data-v-75caa2ec]:active, .back-btn[data-v-75caa2ec]:active {
+	transform: scale(0.95);
+	transition: transform 0.1s;
+}
+.attachment-item[data-v-75caa2ec]:active {
+	transform: scale(0.98);
+	transition: transform 0.1s;
+}

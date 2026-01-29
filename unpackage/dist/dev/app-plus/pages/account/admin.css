@@ -1,0 +1,115 @@
+
+.container { padding: 12px; background:#f5f7fa; box-sizing:border-box; min-height:100vh;
+}
+.header { margin-bottom: 8px;
+}
+.title { font-size: 20px; font-weight: 700;
+}
+.toolbar { margin-bottom:8px; display:flex; flex-direction:row; justify-content:space-between; align-items:center;
+}
+.toolbar-left { display:flex; flex-direction:row; align-items:center; flex:1;
+}
+.toolbar-right { display:flex; flex-direction:row; align-items:center;
+}
+.search-input { flex:1; border:1px solid #ddd; border-radius:6px; padding:6px 8px; margin-right:6px; font-size:12px; background:#fff;
+}
+.filter-picker { margin-right:6px;
+}
+.filter-picker-text { padding:6px 8px; border:1px solid #ddd; border-radius:6px; background:#fff; font-size:12px; color:#333;
+}
+.btn { border:none; border-radius:6px; padding:6px 10px; background:#e0e0e0; color:#333; font-size:12px;
+}
+.btn.primary { background:#409eff; color:#fff;
+}
+.table-scroll { max-height: calc(100vh - 190px); width:100%;
+}
+.table { background:#fff; border-radius:8px; border:1px solid #eee; min-width:720px;
+}
+.table-header { flex-direction:row; display:flex; padding:8px; border-bottom:1px solid #eee; background:#f5f7fa;
+}
+.th { font-size:12px; color:#333; font-weight:600;
+}
+.th-username { width:80px;
+}
+.th-name { width:80px;
+}
+.th-company { width:90px;
+}
+.th-dept { width:90px;
+}
+.th-role { width:70px;
+}
+.th-status { width:60px;
+}
+.th-actions { width:180px; flex-shrink:0; text-align:center;
+}
+.table-row { flex-direction:row; display:flex; padding:8px; border-top:1px solid #f0f0f0; align-items:center;
+}
+.td { font-size:12px; color:#333;
+}
+.role-cell { display:flex; flex-direction:row; align-items:center;
+}
+.role-text { font-size:12px; color:#333;
+}
+.worker-warning-icon { margin-left:4px; font-size:12px; color:#f56c6c;
+}
+.actions-cell { width:180px; flex-shrink:0; display:flex; flex-direction:row; flex-wrap:nowrap; justify-content:flex-end;
+}
+.small-btn { margin-left:4px; padding:4px 5px; font-size:11px; border-radius:4px; border:1px solid #dcdfe6; background:#fff; color:#333;
+}
+.small-btn.danger { border-color:#f56c6c; color:#f56c6c;
+}
+.status-tag { padding:2px 6px; border-radius:10px; font-size:11px;
+}
+.status-active { background:#e1f3d8; color:#67c23a;
+}
+.status-disabled { background:#fef0f0; color:#f56c6c;
+}
+.empty-row { padding:16px; justify-content:center; align-items:center; display:flex;
+}
+.empty-text { font-size:13px; color:#999;
+}
+.refresh-bar { padding:0.5rem 0 0.75rem; display:flex; justify-content:center; background-color:#ffffff;
+}
+.refresh-btn { padding:0.25rem 1rem; font-size:0.8125rem; border-radius:0.25rem; border:0.0625rem solid #4a90e2; color:#4a90e2; background-color:#ffffff;
+}
+.pagination { margin-top:8px; display:flex; flex-direction:row; justify-content:center; align-items:center;
+}
+.page-btn { border:1px solid #ddd; border-radius:4px; padding:4px 8px; margin:0 6px; font-size:12px; background:#fff;
+}
+.page-info { font-size:12px; color:#666;
+}
+.modal-overlay { position:fixed; left:0; right:0; top:0; bottom:0; background:rgba(0,0,0,0.3); display:flex; justify-content:center; align-items:center; z-index:999;
+}
+.modal { width:86%; background:#fff; border-radius:10px; padding:12px; box-sizing:border-box;
+}
+.modal-title { font-size:16px; font-weight:700; margin-bottom:8px;
+}
+.modal-body { max-height:60vh; overflow-y:auto;
+}
+.input { border:1px solid #ddd; border-radius:6px; padding:8px 10px; margin-bottom:8px; font-size:13px;
+}
+.picker-field { margin-bottom:8px;
+}
+.picker-field-text { border:1px solid #ddd; border-radius:6px; padding:8px 10px; font-size:13px; background:#fff;
+}
+.modal-actions { margin-top:8px; display:flex; flex-direction:row; justify-content:flex-end;
+}
+.multi-dept-row { margin-bottom:8px;
+}
+.multi-dept-label { font-size:13px; color:#333; margin-bottom:4px; display:block;
+}
+.multi-dept-tags { display:flex; flex-direction:row; flex-wrap:wrap;
+}
+.dept-tag { margin-right:6px; margin-bottom:6px;
+}
+.dept-tag-inner { display:flex; flex-direction:row; align-items:center; padding:4px 8px; border-radius:16px; border:1px solid #ddd; background:#fff;
+}
+.dept-check { width:14px; text-align:center; margin-right:4px; font-size:12px; color:transparent;
+}
+.dept-check-selected { color:#409eff;
+}
+.dept-tag-text { font-size:12px; color:#333;
+}
+.dept-tag-selected { color:#409eff; font-weight:500;
+}

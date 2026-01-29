@@ -1,0 +1,82 @@
+<svg width="300" height="300" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 渐变背景 -->
+    <radialGradient id="acceptanceBg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#a8edea;stop-opacity:0.3"/>
+      <stop offset="100%" style="stop-color:#fed6e3;stop-opacity:0.1"/>
+    </radialGradient>
+    
+    <!-- 检查表渐变 -->
+    <linearGradient id="checklistGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:0.6"/>
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:0.4"/>
+    </linearGradient>
+    
+    <!-- 勾选渐变 -->
+    <linearGradient id="checkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#56ab2f;stop-opacity:0.7"/>
+      <stop offset="100%" style="stop-color:#a8e6cf;stop-opacity:0.5"/>
+    </linearGradient>
+    
+    <!-- 放大镜渐变 -->
+    <linearGradient id="magnifyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffecd2;stop-opacity:0.6"/>
+      <stop offset="100%" style="stop-color:#fcb69f;stop-opacity:0.4"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- 背景圆 -->
+  <circle cx="150" cy="150" r="140" fill="url(#acceptanceBg)" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+  
+  <!-- 检查表主体 -->
+  <rect x="90" y="80" width="120" height="160" fill="url(#checklistGrad)" rx="8"/>
+  
+  <!-- 检查表标题栏 -->
+  <rect x="90" y="80" width="120" height="30" fill="rgba(255,255,255,0.3)" rx="8 8 0 0"/>
+  
+  <!-- 检查项目 -->
+  <rect x="105" y="125" width="12" height="12" fill="rgba(255,255,255,0.4)" rx="2"/>
+  <rect x="105" y="145" width="12" height="12" fill="rgba(255,255,255,0.4)" rx="2"/>
+  <rect x="105" y="165" width="12" height="12" fill="rgba(255,255,255,0.4)" rx="2"/>
+  <rect x="105" y="185" width="12" height="12" fill="rgba(255,255,255,0.4)" rx="2"/>
+  <rect x="105" y="205" width="12" height="12" fill="rgba(255,255,255,0.4)" rx="2"/>
+  
+  <!-- 勾选标记 -->
+  <path d="M 107 131 L 110 134 L 115 129" stroke="url(#checkGrad)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M 107 151 L 110 154 L 115 149" stroke="url(#checkGrad)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M 107 171 L 110 174 L 115 169" stroke="url(#checkGrad)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  
+  <!-- 检查项目文本线条 -->
+  <line x1="125" y1="131" x2="185" y2="131" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
+  <line x1="125" y1="151" x2="180" y2="151" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
+  <line x1="125" y1="171" x2="175" y2="171" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
+  <line x1="125" y1="191" x2="185" y2="191" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
+  <line x1="125" y1="211" x2="170" y2="211" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
+  
+  <!-- 放大镜 -->
+  <circle cx="200" cy="120" r="20" fill="none" stroke="url(#magnifyGrad)" stroke-width="4"/>
+  <circle cx="200" cy="120" r="12" fill="rgba(255,255,255,0.2)"/>
+  <line x1="215" y1="135" x2="230" y2="150" stroke="url(#magnifyGrad)" stroke-width="4" stroke-linecap="round"/>
+  
+  <!-- 质量印章 -->
+  <circle cx="80" cy="200" r="25" fill="none" stroke="url(#checkGrad)" stroke-width="3"/>
+  <circle cx="80" cy="200" r="18" fill="none" stroke="url(#checkGrad)" stroke-width="2"/>
+  <text x="80" y="205" text-anchor="middle" font-family="Arial" font-size="12" fill="url(#checkGrad)" font-weight="bold">合格</text>
+  
+  <!-- 验收工具 -->
+  <rect x="220" y="180" width="30" height="8" fill="url(#magnifyGrad)" rx="4"/>
+  <rect x="235" y="175" width="8" height="18" fill="url(#magnifyGrad)" rx="4"/>
+  
+  <!-- 装饰性连接线 -->
+  <path d="M 60 60 Q 150 40 240 60" stroke="rgba(255,255,255,0.2)" stroke-width="1" fill="none"/>
+  <path d="M 60 240 Q 150 260 240 240" stroke="rgba(255,255,255,0.2)" stroke-width="1" fill="none"/>
+  
+  <!-- 装饰点 -->
+  <circle cx="70" cy="70" r="2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="230" cy="70" r="2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="70" cy="230" r="2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="230" cy="230" r="2" fill="rgba(255,255,255,0.3)"/>
+  
+  <!-- 数据流线条 -->
+  <path d="M 50 150 Q 100 130 150 150 Q 200 170 250 150" stroke="rgba(255,255,255,0.15)" stroke-width="1" fill="none" stroke-dasharray="3,3"/>
+</svg>

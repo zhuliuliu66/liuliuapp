@@ -1,0 +1,85 @@
+{
+  "bsonType": "object",
+  "required": ["projectName", "materialCode", "materialName"],
+  "properties": {
+    "_id": {
+      "description": "ID，系统自动生成"
+    },
+    "projectName": {
+      "bsonType": "string",
+      "description": "工程名称",
+      "label": "工程名称",
+      "trim": "both"
+    },
+    "company": {
+      "bsonType": "string",
+      "description": "公司",
+      "label": "公司",
+      "trim": "both"
+    },
+    "materialCode": {
+      "bsonType": "string",
+      "description": "物料编码",
+      "label": "物料编码",
+      "trim": "both"
+    },
+    "materialName": {
+      "bsonType": "string",
+      "description": "物料名称",
+      "label": "物料名称",
+      "trim": "both"
+    },
+    "specification": {
+      "bsonType": "string",
+      "description": "规格型号",
+      "label": "规格型号",
+      "trim": "both"
+    },
+    "unit": {
+      "bsonType": "string",
+      "description": "单位",
+      "label": "单位",
+      "trim": "both"
+    },
+    "quantity": {
+      "bsonType": "number",
+      "description": "数量",
+      "label": "数量",
+      "minimum": 0
+    },
+    "worker": {
+      "bsonType": "string",
+      "description": "施工人员",
+      "label": "施工人员",
+      "trim": "both"
+    },
+    "workerName": {
+      "bsonType": "string",
+      "description": "施工人员姓名",
+      "label": "施工人员姓名",
+      "trim": "both"
+    },
+    "workerUsername": {
+      "bsonType": "string",
+      "description": "施工人员账号",
+      "label": "施工人员账号",
+      "trim": "both"
+    },
+    "createTime": {
+      "bsonType": "date",
+      "description": "创建时间",
+      "label": "创建时间",
+      "forceDefaultValue": {
+        "$env": "now"
+      }
+    },
+    "updateTime": {
+      "bsonType": "date",
+      "description": "更新时间",
+      "label": "更新时间",
+      "forceDefaultValue": {
+        "$env": "now"
+      }
+    }
+  }
+}

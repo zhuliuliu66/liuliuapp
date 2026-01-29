@@ -1,0 +1,29 @@
+[
+  {
+    "IndexName": "order_number",
+    "MgoKeySchema": {
+      "MgoIndexKeys": [
+        { "Name": "order_number", "Direction": "1" }
+      ],
+      "MgoIsUnique": false
+    }
+  },
+  {
+    "IndexName": "project_name",
+    "MgoKeySchema": {
+      "MgoIndexKeys": [
+        { "Name": "project_name", "Direction": "1" }
+      ],
+      "MgoIsUnique": false
+    }
+  },
+  {
+    "IndexName": "composition_details.projectName",
+    "MgoKeySchema": {
+      "MgoIndexKeys": [
+        { "Name": "composition_details.projectName", "Direction": "1" }
+      ],
+      "MgoIsUnique": false
+    }
+  }
+]

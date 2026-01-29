@@ -1,0 +1,10 @@
+{
+  "name": "material-category",
+  "version": "1.0.0",
+  "description": "物料品类库云函数",
+  "main": "index.js",
+  "dependencies": {},
+  "devDependencies": {},
+  "author": "",
+  "license": "ISC"
+}

@@ -1,0 +1,143 @@
+
+.bottom-nav[data-v-44b55bac] {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		height: 50px;
+		background-color: #ffffff;
+		display: flex;
+		justify-content: space-around;
+		align-items: center;
+		border-top: none;
+		padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item[data-v-44b55bac] {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 100%;
+}
+.nav-icon-img[data-v-44b55bac] {
+		width: 22px;
+		height: 22px;
+}
+.nav-text[data-v-44b55bac] {
+		font-size: 10px;
+		color: #7A7E83;
+		margin-top: 2px;
+}
+.nav-item.active .nav-text[data-v-44b55bac] {
+		color: #3cc51f;
+}
+
+
+.container {
+		background: #ffffff;
+		padding: 20px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		box-sizing: border-box;
+}
+	
+	/* 系统标题区域 */
+.title-section {
+		width: 100%;
+		text-align: center;
+		margin-bottom: 20px;
+		flex-shrink: 0;
+}
+.title-lines {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+}
+.system-title-main {
+		font-size: 28px;
+		color: #333333;
+		font-weight: bold;
+		text-align: center;
+		line-height: 1.2;
+}
+.system-title-sub {
+		font-size: 18px;
+		color: #333333;
+		text-align: center;
+		margin-top: 4px;
+		margin-bottom: 12px;
+		line-height: 1.2;
+}
+
+
+	/* 模块容器 */
+.modules-container {
+		width: 100%;
+		max-width: 400px;
+		margin: 0 auto;
+		padding: 0 15px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		box-sizing: border-box;
+}
+.module-row {
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 15px;
+		width: 100%;
+}
+.module-item {
+		width: calc((100% - 15px) / 2);
+		height: 140px;
+		background: rgba(255, 255, 255, 0.8);
+		border: 1px solid rgba(0, 0, 0, 0.1);
+		border-radius: 20px;
+		padding: 14px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		position: relative;
+		transition: all 0.3s ease;
+		box-sizing: border-box;
+		flex-shrink: 0;
+		box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+		transform: scale(0.7);
+		transform-origin: center center;
+}
+.module-item:active {
+		transform: scale(0.67);
+}
+.module-icon {
+		width: 60px;
+		height: 60px;
+		background: linear-gradient(135deg, #4A90E2, #357ABD);
+		border-radius: 16px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-top: 5px;
+		margin-bottom: 15px;
+		box-shadow: 0 6px 20px rgba(74, 144, 226, 0.4);
+		flex-shrink: 0;
+}
+.icon-text {
+		font-size: 28px;
+		color: #ffffff;
+		font-weight: bold;
+}
+.module-text {
+		font-size: 16px;
+		color: #333333;
+		font-weight: normal;
+		text-align: center;
+		margin-bottom: 5px;
+		line-height: 1.2;
+		flex-shrink: 0;
+}
+

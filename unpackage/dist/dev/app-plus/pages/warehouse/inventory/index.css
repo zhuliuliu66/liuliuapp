@@ -1,0 +1,372 @@
+
+.bottom-nav[data-v-44b55bac] {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		height: 50px;
+		background-color: #ffffff;
+		display: flex;
+		justify-content: space-around;
+		align-items: center;
+		border-top: none;
+		padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item[data-v-44b55bac] {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 100%;
+}
+.nav-icon-img[data-v-44b55bac] {
+		width: 22px;
+		height: 22px;
+}
+.nav-text[data-v-44b55bac] {
+		font-size: 10px;
+		color: #7A7E83;
+		margin-top: 2px;
+}
+.nav-item.active .nav-text[data-v-44b55bac] {
+		color: #3cc51f;
+}
+
+
+.container {
+		padding: 8px;
+		background: #f5f5f5;
+		width: 100%;
+		box-sizing: border-box;
+}
+
+	/* 页面标题 */
+.header {
+		text-align: center;
+		margin-bottom: 10px;
+}
+.filter-row { display:flex; flex-direction: row; align-items:center; justify-content:center; margin-bottom:12px; flex-wrap: wrap;
+}
+.filter-row .label, .filter-row .picker-text { margin-right: 12px;
+}
+.company-select-row { display:flex; flex-direction: row; align-items:center; white-space: nowrap; flex-shrink:0;
+}
+.company-select-row .label, .company-select-row .picker-text { margin-right: 6px;
+}
+.warehouse-select-row { display:flex; flex-direction: row; align-items:center; white-space: nowrap; flex-shrink:0; margin-left: 12px;
+}
+.label { color:#333; font-size:11.2px;
+}
+.picker-text { padding:6px 12px; border:1px solid #dee2e6; border-radius:16px; background:#fff; color:#333; font-size:11.2px;
+}
+.warehouse-filter-display { display:flex; flex-direction: row; align-items:center; justify-content:space-between; min-width: 120px;
+}
+.warehouse-filter-label { font-size:9.6px; color:#333; margin-right:6px;
+}
+.warehouse-filter-arrow { font-size:8px; color:#666;
+}
+.summary-row { display:flex; justify-content:center; margin-bottom:8px;
+}
+.summary-text { color:#666; font-size:9.6px;
+}
+.warehouse-filter-overlay { position:fixed; left:0; right:0; top:0; bottom:0; background:rgba(0,0,0,0.3); display:flex; justify-content:center; align-items:center; z-index: 999;
+}
+.warehouse-filter-panel { width:80%; max-height:70%; background:#fff; border-radius:8px; padding:10px 12px; box-sizing:border-box; display:flex; flex-direction:column;
+}
+.warehouse-filter-header { display:flex; flex-direction:row; justify-content:space-between; align-items:center; margin-bottom:8px;
+}
+.warehouse-filter-title { font-size:11.2px; font-weight:700; color:#333;
+}
+.warehouse-filter-actions { display:flex; flex-direction:row; gap:12px;
+}
+.warehouse-filter-action { font-size:9.6px; color:#007bff; cursor:pointer;
+}
+.warehouse-filter-action:hover { color:#0056b3;
+}
+.warehouse-filter-list { flex:1; margin-bottom:8px;
+}
+.warehouse-filter-item { display:flex; flex-direction:row; align-items:center; padding:4px 0;
+}
+.warehouse-filter-item-label { margin-left:6px; font-size:9.6px; color:#333;
+}
+.warehouse-filter-actions { display:flex; flex-direction:row; justify-content:flex-end;
+}
+.filter-btn-cancel, .filter-btn-ok { padding:4px 10px; font-size:9.6px; border-radius:4px; margin-left:8px;
+}
+.filter-btn-cancel { background:#f5f5f5; color:#333; border:1px solid #ddd;
+}
+.filter-btn-ok { background:#007bff; color:#fff; border:1px solid #007bff;
+}
+.title-container {
+		text-align: center;
+}
+.page-title {
+		font-size: 20px;
+		color: #333333;
+		font-weight: 700;
+		margin-bottom: 5px;
+		text-align: center
+}
+.title-underline {
+		width: 90px;
+		height: 3px;
+		background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+		margin: 0 auto;
+		border-radius: 2px;
+}
+
+	/* 滚动提示样式 */
+
+
+	/* 表格容器样式 */
+.inventory-table-container {
+		background: #ffffff;
+		border-radius: 8px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+		border: 1px solid #e9ecef;
+		margin-bottom: 2px;
+		height: 540px;
+		position: relative;
+		width: 100%;
+		box-sizing: border-box;
+}
+	
+	/* 移除多余的右侧边框 */
+.inventory-table-detail {
+		width: 100%;
+		height: 100%;
+		position: relative;
+}
+.table-content {
+		width: 549px;
+		min-width: 549px;
+		height: auto;
+		position: relative;
+}
+	
+	/* 移除多余的右侧边框 */
+
+	/* 表格头部样式 */
+.table-header {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: nowrap;
+		background: #f8f9fa;
+		border-bottom: 2px solid #dee2e6;
+		position: absolute;
+		top: 0;
+		z-index: 10;
+		width: 549px;
+}
+.header-cell {
+		padding: 10px 6px;
+		text-align: center;
+		font-weight: 700;
+		color: #495057;
+		border-right: 1px solid #dee2e6;
+		background: #f8f9fa;
+		font-size: 12px;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		line-height: 1.2;
+		min-height: 36px;
+}
+.table-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: nowrap;
+		border-bottom: 1px solid #dee2e6;
+		width: 549px;
+		min-width: 549px;
+		position: relative;
+		margin-left: 0;
+		margin-right: 0;
+}
+	
+	/* 为表格行创建549px宽度背景容器 */
+.table-row::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 549px;
+		height: 100%;
+		z-index: -1;
+}
+	
+	/* 为表格行添加明暗交替效果 */
+.table-row:nth-child(odd)::before {
+		background-color: #fafafa;
+}
+.table-row:nth-child(even)::before {
+		background-color: #e9ecef;
+}
+	
+	/* 鼠标悬停时的效果 */
+.table-row:hover::before {
+		background-color: #cce5ff !important;
+}
+	
+	/* 确保表格内容容器可以显示溢出的背景色 */
+.table-content {
+		overflow-x: visible !important;
+		overflow-y: hidden;
+		position: relative;
+		z-index: 1;
+}
+
+
+ 
+
+	/* 表格单元格样式 */
+.table-cell {
+		padding: 10px 6px;
+		text-align: center;
+		color: #495057;
+		border-right: 1px solid #dee2e6;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 11px;
+		box-sizing: border-box;
+}
+	
+	/* 为最后一个单元格添加右侧边框，确保完整覆盖 */
+.table-cell:last-child {
+		border-right: 1px solid #dee2e6;
+}
+.table-body { padding-top: 38px;
+}
+
+ 
+	
+	/* 列宽度定义（替代 grid-template-columns）*/
+.header-cell.col-idx, .table-cell.col-idx { min-width: 45px; max-width: 45px; width: 45px; box-sizing: border-box;
+}
+.header-cell.col-company, .table-cell.col-company { min-width: 71px; max-width: 71px; width: 71px; box-sizing: border-box;
+}
+.header-cell.col-dept, .table-cell.col-dept { min-width: 71px; max-width: 71px; width: 71px; box-sizing: border-box;
+}
+.header-cell.col-warehouse, .table-cell.col-warehouse { min-width: 81px; max-width: 81px; width: 81px; box-sizing: border-box; font-weight: 700;
+}
+.header-cell.col-code, .table-cell.col-code { min-width: 71px; max-width: 71px; width: 71px; box-sizing: border-box;
+}
+.header-cell.col-name, .table-cell.col-name { min-width: 75px; max-width: 75px; width: 75px; box-sizing: border-box;
+}
+.header-cell.col-spec, .table-cell.col-spec { min-width: 95px; max-width: 95px; width: 95px; box-sizing: border-box;
+}
+.header-cell.col-unit, .table-cell.col-unit { min-width: 50px; max-width: 50px; width: 50px; box-sizing: border-box;
+}
+.header-cell.col-qty, .table-cell.col-qty { min-width: 65px; max-width: 65px; width: 65px; box-sizing: border-box;
+}
+	
+	/* 宽度计算：45+71+71+81+71+75+95+50+65 = 624px 内容 + 9px 边框 = 633px 总宽度 */
+	
+	/* 确保最后一个单元格有边框 */
+.header-cell:last-child, .table-cell:last-child {
+		border-right: 1px solid #dee2e6 !important;
+}
+
+	/* 分页组件样式 */
+.pagination-container {
+		background: #ffffff;
+		border-radius: 8px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+		border: 1px solid #e9ecef;
+		padding: 15px;
+		margin-top: 2px;
+		margin-bottom: 80px;
+		width: 100%;
+		box-sizing: border-box;
+		text-align: center;
+}
+.pagination-center {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		margin-bottom: 10px;
+		width: 100%;
+		gap: 8px;
+}
+	
+	/* 清理不再需要的第一行样式 */
+.label {
+		color: #495057;
+		font-size: 11.2px;
+		white-space: nowrap;
+		flex-shrink: 0;
+}
+.picker-text {
+		color: #007bff;
+		font-size: 11px;
+		padding: 5px 9px;
+		border: 1px solid #007bff;
+		border-radius: 5px;
+		background: #f8f9fa;
+		white-space: nowrap;
+		flex-shrink: 0;
+		line-height: 1.4;
+		vertical-align: top;
+}
+.page-btn {
+		padding: 8px 16px;
+		border: 1px solid #dee2e6;
+		border-radius: 4px;
+		background: #ffffff;
+		color: #495057;
+		font-size: 6.4px;
+}
+.page-btn.disabled {
+		background: #f8f9fa;
+		color: #6c757d;
+		border-color: #dee2e6;
+}
+.page-number-btn {
+		width: 30px;
+		height: 30px;
+		border: 2px solid #dee2e6;
+		border-radius: 4px;
+		background: #ffffff;
+		color: #495057;
+		font-size: 11.2px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+}
+.page-number-btn.active {
+		background-color: #007bff;
+		color: white;
+		border-color: #007bff;
+}
+
+	
+
+	/* 内联刷新按钮样式 */
+.refresh-btn-inline {
+		background: #f8f9fa;
+		color: #007bff;
+		border: 1px solid #007bff;
+		border-radius: 5px;
+		padding: 5px 9px;
+		font-size: 11px;
+		box-shadow: none;
+		transition: all 0.3s ease;
+		width: auto;
+		height: auto;
+		margin-left: 0;
+		display: inline-block;
+		line-height: 1.4;
+		vertical-align: top;
+		box-sizing: border-box;
+}
+
+/* 添加点击效果 */
+.tab-btn:active, .page-btn:active, .page-number-btn:active, .refresh-btn-inline:active {
+  transform: scale(0.95);
+  transition: transform 0.1s;
+}
+
+

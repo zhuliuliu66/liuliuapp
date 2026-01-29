@@ -1,0 +1,81 @@
+
+.bottom-nav[data-v-44b55bac] {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		height: 50px;
+		background-color: #ffffff;
+		display: flex;
+		justify-content: space-around;
+		align-items: center;
+		border-top: none;
+		padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item[data-v-44b55bac] {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 100%;
+}
+.nav-icon-img[data-v-44b55bac] {
+		width: 22px;
+		height: 22px;
+}
+.nav-text[data-v-44b55bac] {
+		font-size: 10px;
+		color: #7A7E83;
+		margin-top: 2px;
+}
+.nav-item.active .nav-text[data-v-44b55bac] {
+		color: #3cc51f;
+}
+
+
+.container { padding: 12px;
+}
+.header { margin-bottom: 10px;
+}
+.title { font-size: 20px; font-weight: 700;
+}
+.tabs { display:flex; margin:10px 0;
+}
+.tab { margin-right: 8px;
+}
+.tab { padding:6px 10px; border-radius:6px; background:#eee;
+}
+.tab.active { background:#409eff; color:#fff;
+}
+.list { display:flex; flex-direction:column;
+}
+.row { margin-bottom: 8px;
+}
+.row { background:#fff; border-radius:8px; padding:10px; display:flex; flex-direction:column;
+}
+.pair { margin-bottom: 4px;
+}
+.pair { color:#333; font-size: 14px;
+}
+.empty { color:#999; text-align:center; margin-top:12px;
+}
+
+/* 添加点击效果 */
+.row:active {
+  transform: scale(0.98);
+  transition: transform 0.1s;
+}
+.status-text {
+  font-weight: 700;
+}
+.status-pending {
+  color: #ff9500;
+}
+.status-approved {
+  color: #333333;
+}
+.status-rejected {
+  color: #ff3b30;
+  text-decoration: line-through;
+}

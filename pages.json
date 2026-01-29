@@ -1,0 +1,337 @@
+{
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "工程管理系统",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/index",
+      "style": {
+        "navigationBarTitleText": "仓库管理",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/inbound/index",
+      "style": {
+        "navigationBarTitleText": "物料入库",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/inbound/create",
+      "style": {
+        "navigationBarTitleText": "创建入库单",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/inbound/list",
+      "style": {
+        "navigationBarTitleText": "入库单列表",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/inbound/statistics",
+      "style": {
+        "navigationBarTitleText": "入库统计",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/inbound/detail",
+      "style": {
+        "navigationBarTitleText": "入库单详情",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/outbound/index",
+      "style": {
+        "navigationBarTitleText": "物料出库",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/outbound/create",
+      "style": {
+        "navigationBarTitleText": "创建出库单",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/outbound/borrow-create",
+      "style": {
+        "navigationBarTitleText": "创建借料单",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/outbound/borrow-detail",
+      "style": {
+        "navigationBarTitleText": "借料单详情",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/outbound/borrow-list",
+      "style": {
+        "navigationBarTitleText": "借料单列表",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/outbound/borrow-order-detail",
+      "style": {
+        "navigationBarTitleText": "借料单详情",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/requisition/balance",
+      "style": {
+        "navigationBarTitleText": "材料平料",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/outbound/detail",
+      "style": {
+        "navigationBarTitleText": "出库单详情",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/outbound/statistics",
+      "style": {
+        "navigationBarTitleText": "出库统计",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/requisition/index",
+      "style": {
+        "navigationBarTitleText": "物料领用",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/approval/index",
+      "style": {
+        "navigationBarTitleText": "出入库审批",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/approval/inbound",
+      "style": {
+        "navigationBarTitleText": "入库审批",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/approval/outbound",
+      "style": {
+        "navigationBarTitleText": "出库审批",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/balance/index",
+      "style": {
+        "navigationBarTitleText": "材料平衡表",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/management/index",
+      "style": {
+        "navigationBarTitleText": "仓库系统管理",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/management/category",
+      "style": {
+        "navigationBarTitleText": "物料品类库",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/management/project",
+      "style": {
+        "navigationBarTitleText": "工程信息管理",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/management/personnel",
+      "style": {
+        "navigationBarTitleText": "领料人员信息管理",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/management/inventory",
+      "style": {
+        "navigationBarTitleText": "库存管理",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/inventory/index",
+      "style": {
+        "navigationBarTitleText": "库存信息",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/index",
+      "style": {
+        "navigationBarTitleText": "工程管理",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/acceptance/index",
+      "style": {
+        "navigationBarTitleText": "验收管理",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/settlement/index",
+      "style": {
+        "navigationBarTitleText": "结算管理",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/account/index",
+      "style": {
+        "navigationBarTitleText": "个人中心",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/account/admin",
+      "style": {
+        "navigationBarTitleText": "账号管理",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/account/login",
+      "style": {
+        "navigationBarTitleText": "账号登录",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/account/register",
+      "style": {
+        "navigationBarTitleText": "账号注册",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "工程管理系统",
+    "navigationBarBackgroundColor": "#2c3e50",
+    "backgroundColor": "#000000",
+    "navigationBar": {
+      "style": "default"
+    }
+  },
+  "tabBar": {
+    "color": "#7A7E83",
+    "selectedColor": "#3cc51f",
+    "borderStyle": "white",
+    "backgroundColor": "#ffffff",
+    "list": []
+  },
+  "uniIdRouter": {},
+  "condition": {
+    "current": 0,
+    "list": [
+      {
+        "name": "",
+        "path": "",
+        "query": ""
+      }
+    ]
+  }
+}

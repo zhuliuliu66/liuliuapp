@@ -1,0 +1,74 @@
+<svg width="300" height="300" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 渐变背景 -->
+    <radialGradient id="projectBg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#4facfe;stop-opacity:0.3"/>
+      <stop offset="100%" style="stop-color:#00f2fe;stop-opacity:0.1"/>
+    </radialGradient>
+    
+    <!-- 建筑渐变 -->
+    <linearGradient id="buildingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:0.6"/>
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:0.4"/>
+    </linearGradient>
+    
+    <!-- 工具渐变 -->
+    <linearGradient id="toolGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f093fb;stop-opacity:0.5"/>
+      <stop offset="100%" style="stop-color:#f5576c;stop-opacity:0.3"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- 背景圆 -->
+  <circle cx="150" cy="150" r="140" fill="url(#projectBg)" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+  
+  <!-- 建筑主体 -->
+  <rect x="80" y="120" width="140" height="120" fill="url(#buildingGrad)" rx="8"/>
+  
+  <!-- 建筑窗户 -->
+  <rect x="95" y="135" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="120" y="135" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="145" y="135" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="170" y="135" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="195" y="135" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  
+  <rect x="95" y="160" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="120" y="160" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="145" y="160" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="170" y="160" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="195" y="160" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  
+  <rect x="95" y="185" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="120" y="185" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="145" y="185" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="170" y="185" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  <rect x="195" y="185" width="15" height="15" fill="rgba(255,255,255,0.3)" rx="2"/>
+  
+  <!-- 建筑入口 -->
+  <rect x="135" y="210" width="30" height="30" fill="rgba(255,255,255,0.4)" rx="4"/>
+  
+  <!-- 起重机臂 -->
+  <line x1="50" y1="80" x2="180" y2="80" stroke="url(#toolGrad)" stroke-width="6" stroke-linecap="round"/>
+  <line x1="50" y1="80" x2="50" y2="200" stroke="url(#toolGrad)" stroke-width="6" stroke-linecap="round"/>
+  
+  <!-- 起重机钩子 -->
+  <circle cx="160" cy="80" r="4" fill="url(#toolGrad)"/>
+  <line x1="160" y1="84" x2="160" y2="110" stroke="url(#toolGrad)" stroke-width="2"/>
+  <circle cx="160" cy="110" r="3" fill="url(#toolGrad)"/>
+  
+  <!-- 工程图纸 -->
+  <rect x="200" y="180" width="40" height="30" fill="rgba(255,255,255,0.4)" rx="3" transform="rotate(15 220 195)"/>
+  <line x1="205" y1="185" x2="235" y2="185" stroke="rgba(100,100,100,0.5)" stroke-width="1" transform="rotate(15 220 195)"/>
+  <line x1="205" y1="190" x2="230" y2="190" stroke="rgba(100,100,100,0.5)" stroke-width="1" transform="rotate(15 220 195)"/>
+  <line x1="205" y1="195" x2="225" y2="195" stroke="rgba(100,100,100,0.5)" stroke-width="1" transform="rotate(15 220 195)"/>
+  
+  <!-- 装饰性连接线 -->
+  <path d="M 60 60 Q 150 40 240 60" stroke="rgba(255,255,255,0.2)" stroke-width="1" fill="none"/>
+  <path d="M 60 240 Q 150 260 240 240" stroke="rgba(255,255,255,0.2)" stroke-width="1" fill="none"/>
+  
+  <!-- 装饰点 -->
+  <circle cx="70" cy="70" r="2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="230" cy="70" r="2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="70" cy="230" r="2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="230" cy="230" r="2" fill="rgba(255,255,255,0.3)"/>
+</svg>
