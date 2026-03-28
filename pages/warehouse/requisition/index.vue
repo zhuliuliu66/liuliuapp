@@ -141,6 +141,9 @@ export default {
 			filteredDocs: [],
 			expandedDocs: [], // 添加展开的单据名称索引
 			loading: false,
+			currentRole: '',
+			currentUsername: '',
+			currentName: '',
 			statusFilterOptions: [
 				{ value: 'approved', label: '审批通过' },
 				{ value: 'completed', label: '已完成' }
@@ -150,6 +153,20 @@ export default {
 		}
 	},
 	onShow() {
+		const curRaw = uni.getStorageSync('current_user')
+		let cur = {}
+		if (curRaw != null) { cur = curRaw }
+		const r0 = (cur.role || '').toLowerCase()
+		const r = r0 === 'approver' || r0 === 'approve'
+			? 'approve'
+			: (r0 === 'manager' || r0 === 'manger'
+				? 'manger'
+				: (r0 === 'developer' || r0 === 'admin' || r0 === 'develop'
+					? 'developer'
+					: (r0 === 'admin_2' ? 'admin_2' : r0)))
+		this.currentRole = r
+		this.currentUsername = cur && cur.username ? String(cur.username).trim() : ''
+		this.currentName = cur && cur.name ? String(cur.name).trim() : ''
 		this.loadAllData()
 	},
 	methods: {
@@ -190,15 +207,42 @@ export default {
 				})
 			}
 			
-			// 搜索过滤
-			const keyword = this.searchKeyword ? this.searchKeyword.trim() : ''
-			if (keyword) {
-				list = list.filter(item => {
-					const docName = (item.docNo || '').toLowerCase()
-					return docName.includes(keyword.toLowerCase())
+			const keywordRaw = this.searchKeyword ? this.searchKeyword.trim() : ''
+			if (keywordRaw) {
+				const kw = keywordRaw.toLowerCase()
+				list = list.filter((item) => {
+					const base = (item.searchText || item.docNo || '').toLowerCase()
+					return base.includes(kw)
 				})
 			}
-			
+			if (
+				this.currentRole !== 'developer' &&
+				this.currentRole !== 'admin_2' &&
+				this.currentUsername &&
+				this.currentUsername.length > 0
+			) {
+				const uname = this.currentUsername
+				const cname = this.currentName ? this.currentName : ''
+				list = list.filter((item) => {
+					if (!item) return false
+					const creator = item.creator != null ? String(item.creator).trim() : ''
+					const recipient = item.recipient != null ? String(item.recipient).trim() : ''
+					const approver = item.approver != null ? String(item.approver).trim() : ''
+					const wa = item.warehouse_admin != null ? String(item.warehouse_admin).trim() : ''
+					const matchUser = (val) => {
+						if (!val) return false
+						if (uname && val === uname) return true
+						if (cname && val === cname) return true
+						return false
+					}
+					return (
+						matchUser(creator) ||
+						matchUser(recipient) ||
+						matchUser(approver) ||
+						matchUser(wa)
+					)
+				})
+			}
 			this.filteredDocs = list
 		},
 		async loadAllData() {
@@ -272,16 +316,51 @@ export default {
 						})
 						const warehouseNames = Array.from(warehouseSet).join('、')
 						const recipient = item && item.recipient != null ? String(item.recipient) : ''
+						const purpose = item && item.purpose != null ? String(item.purpose).trim() : ''
+						const department = item && item.department != null ? String(item.department).trim() : ''
+						const projectName1 = item && item.project_name != null ? String(item.project_name).trim() : ''
+						const projectName2 = item && item.projectName != null ? String(item.projectName).trim() : ''
+						const projectName = projectName1 || projectName2
 						const parts = []
 						if (orderNo) parts.push(orderNo)
 						if (warehouseNames) parts.push(warehouseNames)
 						if (recipient) parts.push(recipient)
 						const docNo = parts.join(' ')
+						const keywords = []
+						if (orderNo) keywords.push(orderNo)
+						if (warehouseNames) keywords.push(warehouseNames)
+						if (recipient) keywords.push(recipient)
+						if (purpose) keywords.push(purpose)
+						if (department) keywords.push(department)
+						if (projectName) keywords.push(projectName)
+						materials.forEach((m) => {
+							if (!m) return
+							const mc1 = m.material_code != null ? String(m.material_code).trim() : ''
+							const mc2 = m.code != null ? String(m.code).trim() : ''
+							const mc3 = m.materialCode != null ? String(m.materialCode).trim() : ''
+							const codeVal = mc1 || mc2 || mc3
+							const mn1 = m.material_name != null ? String(m.material_name).trim() : ''
+							const mn2 = m.name != null ? String(m.name).trim() : ''
+							const mn3 = m.materialName != null ? String(m.materialName).trim() : ''
+							const nameVal = mn1 || mn2 || mn3
+							const sp1 = m.specification != null ? String(m.specification).trim() : ''
+							const sp2 = m.spec != null ? String(m.spec).trim() : ''
+							const specVal = sp1 || sp2
+							if (codeVal) keywords.push(codeVal)
+							if (nameVal) keywords.push(nameVal)
+							if (specVal) keywords.push(specVal)
+						})
+						const searchText = keywords.join(' ').toLowerCase()
 						return {
 							id: idVal,
 							docNo: docNo || orderNo,
 							docType: 'outbound',
-							rawStatus: s
+							rawStatus: s,
+							searchText,
+							creator: item && item.creator != null ? String(item.creator).trim() : '',
+							recipient: item && item.recipient != null ? String(item.recipient).trim() : '',
+							approver: item && item.approver != null ? String(item.approver).trim() : '',
+							warehouse_admin: item && item.warehouse_admin != null ? String(item.warehouse_admin).trim() : ''
 						}
 					})
 				const cableCodes = ['GL001', 'GL002', 'GL003', 'GL004', 'GL005']
@@ -314,18 +393,53 @@ export default {
 						})
 						const warehouseNames = Array.from(warehouseSet).join('、')
 						const recipient = item && item.recipient != null ? String(item.recipient) : ''
+						const purpose = item && item.purpose != null ? String(item.purpose).trim() : ''
+						const department = item && item.department != null ? String(item.department).trim() : ''
+						const projectName1 = item && item.project_name != null ? String(item.project_name).trim() : ''
+						const projectName2 = item && item.projectName != null ? String(item.projectName).trim() : ''
+						const projectName = projectName1 || projectName2
 						const parts = []
 						if (orderNo) parts.push(orderNo)
 						if (warehouseNames) parts.push(warehouseNames)
 						if (recipient) parts.push(recipient)
 						const docNo = parts.join(' ')
+						const keywords = []
+						if (orderNo) keywords.push(orderNo)
+						if (warehouseNames) keywords.push(warehouseNames)
+						if (recipient) keywords.push(recipient)
+						if (purpose) keywords.push(purpose)
+						if (department) keywords.push(department)
+						if (projectName) keywords.push(projectName)
+						materials.forEach((m) => {
+							if (!m) return
+							const mc1 = m.material_code != null ? String(m.material_code).trim() : ''
+							const mc2 = m.code != null ? String(m.code).trim() : ''
+							const mc3 = m.materialCode != null ? String(m.materialCode).trim() : ''
+							const codeVal = mc1 || mc2 || mc3
+							const mn1 = m.material_name != null ? String(m.material_name).trim() : ''
+							const mn2 = m.name != null ? String(m.name).trim() : ''
+							const mn3 = m.materialName != null ? String(m.materialName).trim() : ''
+							const nameVal = mn1 || mn2 || mn3
+							const sp1 = m.specification != null ? String(m.specification).trim() : ''
+							const sp2 = m.spec != null ? String(m.spec).trim() : ''
+							const specVal = sp1 || sp2
+							if (codeVal) keywords.push(codeVal)
+							if (nameVal) keywords.push(nameVal)
+							if (specVal) keywords.push(specVal)
+						})
+						const searchText = keywords.join(' ').toLowerCase()
 						return {
 							id: idVal,
 							docNo: docNo || orderNo,
 							docType: 'borrow',
 							rawStatus: s,
+							searchText,
 							canBalance: hasCable && !converted,
-							balanced: converted
+							balanced: converted,
+							creator: item && item.creator != null ? String(item.creator).trim() : '',
+							recipient: item && item.recipient != null ? String(item.recipient).trim() : '',
+							approver: item && item.approver != null ? String(item.approver).trim() : '',
+							warehouse_admin: item && item.warehouse_admin != null ? String(item.warehouse_admin).trim() : ''
 						}
 					})
 				this.outboundDocs = outboundDocs
@@ -583,6 +697,7 @@ export default {
 		font-weight: 700;
 	}
 	
+	/* #ifndef H5 */
 	.table-container {
 		width: 350px;
 		max-width: 100%;
@@ -591,6 +706,19 @@ export default {
 		border-radius: 8px;
 		overflow: hidden;
 	}
+	/* #endif */
+	
+	/* #ifdef H5 */
+	.table-container {
+		width: 100%;
+		max-width: 960px;
+		margin: 0 auto;
+		border: 1px solid #e0e0e0;
+		border-radius: 8px;
+		overflow: hidden;
+		box-sizing: border-box;
+	}
+	/* #endif */
 	
 	.table-scroll {
 		width: 100%;
@@ -605,7 +733,6 @@ export default {
 	.table-header {
 		display: flex;
 		background-color: #f5f5f5;
-		border-bottom: 1px solid #e0e0e0;
 	}
 	
 	.header-cell {
@@ -613,8 +740,7 @@ export default {
 		text-align: center;
 		font-weight: bold;
 		font-size: 11px;
-		border-right: 1px solid #e0e0e0;
-		border-bottom: 1px solid #e0e0e0;
+		border: 1px solid #e0e0e0;
 		height: 32px;
 		display: flex;
 		align-items: center;
@@ -622,23 +748,23 @@ export default {
 	}
 	
 	.header-cell.col-index {
-		width: 28px;
-		flex: 0 0 28px;
+		width: 38px;
+		flex: 0 0 38px;
 	}
 	
 	.header-cell.status-col {
-		width: 58px;
-		flex: 0 0 58px;
+		width: 70px;
+		flex: 0 0 70px;
 	}
 	
 	.header-cell.col-name {
-		width: 145px;
-		flex: 0 0 145px;
+		width: 120px;
+		flex: 0 0 120px;
 	}
 	
 	.header-cell.col-balance {
-		width: 53px;
-		flex: 0 0 53px;
+		width: 65px;
+		flex: 0 0 65px;
 	}
 	.header-cell:last-child {
 		border-right: 1px solid #e0e0e0;
@@ -646,18 +772,18 @@ export default {
 	}
 	
 	.col-index {
-		width: 28px;
-		flex: 0 0 28px;
+		width: 38px;
+		flex: 0 0 38px;
 	}
 	
 	.status-col {
-		width: 58px;
-		flex: 0 0 58px;
+		width: 70px;
+		flex: 0 0 70px;
 	}
 	
 	.col-name {
-		width: 145px;
-		flex: 0 0 145px;
+		width: 120px;
+		flex: 0 0 120px;
 	}
 	
 	.table-content {
@@ -666,20 +792,23 @@ export default {
 	
 	.table-row {
 		display: flex;
-		width: 100%; /* 确保表格行宽度与容器一致 */
-		border-bottom: 1px solid #f0f0f0;
+		width: 100%;
 		min-height: 32px;
 	}
 	
-	.table-row:last-child {
-		border-bottom: none;
-	}
-	
 	.row-even {
-		background-color: #fafafa;
+		background-color: transparent;
 	}
 	
 	.row-odd {
+		background-color: transparent;
+	}
+	
+	.row-even .table-cell {
+		background-color: #fafafa;
+	}
+	
+	.row-odd .table-cell {
 		background-color: #ffffff;
 	}
 	
@@ -687,7 +816,7 @@ export default {
 		padding: 0 8px;
 		text-align: center;
 		font-size: 12px;
-		border-right: 1px solid #f0f0f0;
+		border: 1px solid #e0e0e0;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -695,31 +824,40 @@ export default {
 	}
 	
 	.table-cell.col-index {
-		width: 28px;
-		flex: 0 0 28px;
+		width: 38px;
+		flex: 0 0 38px;
 	}
 	
 	.table-cell.status-col {
-		width: 58px;
-		flex: 0 0 58px;
+		width: 70px;
+		flex: 0 0 70px;
 	}
 	
 	.table-cell.col-name {
-		width: 145px;
-		flex: 0 0 145px;
+		width: 120px;
+		flex: 0 0 120px;
 		justify-content: flex-start;
 		align-items: flex-start;
 		text-align: left;
 	}
 	
+	/* #ifdef H5 */
+	.header-cell.col-name {
+		width: 345px;
+		flex: 0 0 345px;
+	}
+	.col-name,
+	.table-cell.col-name {
+		width: 345px;
+		flex: 0 0 345px;
+	}
+	/* #endif */
+	
 	.table-cell.col-balance {
-		width: 53px;
-		flex: 0 0 53px;
+		width: 65px;
+		flex: 0 0 65px;
 	}
 	
-	.table-cell:last-child {
-		border-right: 1px solid #f0f0f0;
-	}
 	
 	.doc-name-cell {
 		cursor: pointer;

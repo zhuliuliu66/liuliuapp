@@ -5,6 +5,10 @@
   "main": "index.js",
   "dependencies": {
     "pdfkit": "^0.13.0",
-    "exceljs": "^4.4.0"
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.1"
+  },
+  "extensions": {
+    "uni-cloud-push": {}
   }
 }

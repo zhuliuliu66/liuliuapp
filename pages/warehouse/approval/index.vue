@@ -35,117 +35,122 @@
 
 			<view class="toolbar">
 				<view class="search-container">
-					<input
-						class="search-input"
-						v-model="searchKeyword"
-						placeholder="输入单号搜索出入库单..."
-						@input="handleSearch"
-					/>
-					<view class="search-icon">🔍</view>
-				</view>
-				<view class="dev-clear-panel" v-if="isDev">
-					<view class="dev-clear-header" @click="toggleDevClear">
-						<text class="dev-clear-title">清空单据（开发）</text>
-						<text class="dev-clear-arrow">
-							{{ devClearExpanded ? '▲ 收起' : '▼ 展开' }}
-						</text>
+					<view class="search-input-wrapper">
+						<input
+							class="search-input"
+							v-model="searchKeyword"
+							placeholder="输入单号搜索出入库单..."
+							@input="handleSearch"
+						/>
+						<view class="search-icon">🔍</view>
 					</view>
-					<view v-if="devClearExpanded">
-						<view class="dev-clear-row">
-							<text class="dev-label">单据类型</text>
-							<picker
-								:value="clearDocTypeIndex"
-								:range="clearDocTypeOptions"
-								@change="onClearDocTypeChange"
+				</view>
+				<view class="dev-actions-row" v-if="isDev">
+					<view class="dev-clear-panel">
+						<view class="dev-clear-header" @click="toggleDevClear">
+							<text class="dev-clear-title">清空单据（开发）</text>
+							<text class="dev-clear-arrow">
+								{{ devClearExpanded ? '▲ 收起' : '▼ 展开' }}
+							</text>
+						</view>
+						<view v-if="devClearExpanded">
+							<view class="dev-clear-row">
+								<text class="dev-label">单据类型</text>
+								<picker
+									:value="clearDocTypeIndex"
+									:range="clearDocTypeOptions"
+									@change="onClearDocTypeChange"
+								>
+									<view class="dev-picker-text">
+										{{ clearDocTypeOptions[clearDocTypeIndex] }}
+									</view>
+								</picker>
+							</view>
+							<view class="dev-clear-row">
+								<text class="dev-label">公司</text>
+								<input
+									class="dev-input"
+									v-model="clearCompanyInput"
+									placeholder="留空则全部公司"
+								/>
+							</view>
+							<view class="dev-clear-row">
+								<text class="dev-label">部门</text>
+								<input
+									class="dev-input"
+									v-model="clearDeptInput"
+									placeholder="留空则全部部门"
+								/>
+							</view>
+							<button
+								class="dev-clear-btn"
+								:disabled="clearing"
+								@click="onClearOrders"
 							>
-								<view class="dev-picker-text">
-									{{ clearDocTypeOptions[clearDocTypeIndex] }}
-								</view>
-							</picker>
+								{{ clearing ? '清空中...' : '清空单据（开发）' }}
+							</button>
 						</view>
-						<view class="dev-clear-row">
-							<text class="dev-label">公司</text>
-							<input
-								class="dev-input"
-								v-model="clearCompanyInput"
-								placeholder="留空则全部公司"
-							/>
-						</view>
-						<view class="dev-clear-row">
-							<text class="dev-label">部门</text>
-							<input
-								class="dev-input"
-								v-model="clearDeptInput"
-								placeholder="留空则全部部门"
-							/>
-						</view>
-						<button
-							class="dev-clear-btn"
-							:disabled="clearing"
-							@click="onClearOrders"
-						>
-							{{ clearing ? '清空中...' : '清空单据（开发）' }}
-						</button>
 					</view>
-				</view>
-				<view class="batch-toolbar" v-if="isDev">
-					<button
-						v-if="!batchMode"
-						class="batch-toggle-btn"
-						:disabled="batchWorking"
-						@click="enableBatchMode"
-					>
-						{{ batchWorking ? '处理中...' : '启用批量操作模式' }}
-					</button>
-					<view v-else class="batch-actions">
+					<view class="batch-toolbar">
 						<button
-							class="batch-export-btn"
-							:disabled="batchWorking || selectedDocIds.length === 0"
-							@click="onBatchExportPdf"
-						>
-							导出PDF ZIP({{ selectedDocIds.length }})
-						</button>
-						<button
-							class="batch-export-btn"
-							:disabled="batchWorking || selectedDocIds.length === 0"
-							@click="onBatchExportExcel"
-						>
-							导出Excel ZIP({{ selectedDocIds.length }})
-						</button>
-						<button
-							class="batch-delete-btn"
-							:disabled="batchWorking || selectedDocIds.length === 0"
-							@click="onBatchDelete"
-						>
-							{{ batchWorking ? '删除中...' : `删除(${selectedDocIds.length})` }}
-						</button>
-						<button
-							class="batch-cancel-btn"
+							v-if="!batchMode"
+							class="batch-toggle-btn"
 							:disabled="batchWorking"
-							@click="cancelBatchMode"
+							@click="enableBatchMode"
 						>
-							退出批量
+							{{ batchWorking ? '处理中...' : '启用批量操作模式' }}
 						</button>
+						<view v-else class="batch-actions">
+							<button
+								class="batch-export-btn"
+								:disabled="batchWorking || selectedDocIds.length === 0"
+								@click="onBatchExportPdf"
+							>
+								导出PDF ZIP({{ selectedDocIds.length }})
+							</button>
+							<button
+								class="batch-export-btn"
+								:disabled="batchWorking || selectedDocIds.length === 0"
+								@click="onBatchExportExcel"
+							>
+								导出Excel ZIP({{ selectedDocIds.length }})
+							</button>
+							<button
+								class="batch-delete-btn"
+								:disabled="batchWorking || selectedDocIds.length === 0"
+								@click="onBatchDelete"
+							>
+								{{ batchWorking ? '删除中...' : `删除(${selectedDocIds.length})` }}
+							</button>
+							<button
+								class="batch-cancel-btn"
+								:disabled="batchWorking"
+								@click="cancelBatchMode"
+							>
+								退出批量
+							</button>
+						</view>
 					</view>
 				</view>
 			</view>
 			<view class="table-container">
 				<scroll-view class="table-scroll" scroll-x="true">
 					<view class="table-inner">
-						<view class="table-header">
-							<view class="header-cell col-select" v-if="isDev && batchMode">
+						<view class="table-header table-row">
+							<view class="table-cell header-cell col-select" v-if="isDev && batchMode">
 								<checkbox :checked="isAllSelected" @click.stop="toggleSelectAll" />
 							</view>
-							<view class="header-cell col-index">序号</view>
+							<view class="table-cell header-cell col-index">序号</view>
 							<view
-								class="header-cell status-col status-filter-header"
+								class="table-cell header-cell status-col status-filter-header"
 								@click="toggleStatusDropdown"
 							>
 								<text>单据状态</text>
 								<text class="status-filter-icon">▼</text>
 							</view>
-							<view class="header-cell col-name">单据名称</view>
-							<view class="header-cell col-detail">详情查看</view>
+							<view class="table-cell header-cell col-name">单据名称</view>
+							<view class="table-cell header-cell col-creator">创建人</view>
+							<view class="table-cell header-cell col-time">创建时间</view>
 						</view>
 						<view class="status-filter-panel" v-if="showStatusDropdown">
 							<scroll-view class="status-filter-scroll" scroll-y="true">
@@ -195,13 +200,14 @@
 										{{ getApprovalStatusText(doc.rawStatus, doc) }}
 									</text>
 								</view>
-								<view class="table-cell col-name doc-name-cell" @click="toggleDocName(doc.id)">
-									<text class="doc-name-text" :class="{ 'expanded': expandedDocs.includes(doc.id) }">{{ doc.docNo || '-' }}</text>
+								<view class="table-cell col-name doc-name-cell" @click="viewDetails(doc)">
+									<text class="doc-name-text clickable">{{ doc.docNo || '-' }}</text>
 								</view>
-								<view class="table-cell col-detail">
-									<view class="btn-detail" @click="viewDetails(doc)">
-										详情查看
-									</view>
+								<view class="table-cell col-creator">
+									{{ doc.creator || '-' }}
+								</view>
+								<view class="table-cell col-time">
+									<text class="time-text">{{ formatCreateTime(doc.createTime) || doc.createTime || '-' }}</text>
 								</view>
 							</view>
 							<view
@@ -219,33 +225,32 @@
 								</text>
 							</view>
 						</scroll-view>
-						<view class="pagination" v-if="filteredDocs.length > 0">
-							<button
-								class="page-btn"
-								:disabled="currentPage <= 1"
-								@click="goPrevPage"
-							>
-								上一页
-							</button>
-							<text class="page-info">
-								第 {{ currentPage }} / {{ totalPages }} 页
-							</text>
-							<button
-								class="page-btn"
-								:disabled="currentPage >= totalPages"
-								@click="goNextPage"
-							>
-								下一页
-							</button>
-						</view>
 					</view>
 				</scroll-view>
 			</view>
+			<view class="pagination-container" v-if="filteredDocs.length > 0">
+				<view class="pager">
+					<button
+						class="pager-btn"
+						:disabled="currentPage <= 1"
+						@click="goPrevPage"
+					>
+						上一页
+					</button>
+					<text class="pager-info">
+						第 {{ currentPage }} / {{ totalPages }} 页
+					</text>
+					<button
+						class="pager-btn"
+						:disabled="currentPage >= totalPages"
+						@click="goNextPage"
+					>
+						下一页
+					</button>
+				</view>
+			</view>
 		</view>
 		<bottom-nav />
-		<view class="refresh-bar">
-			<button class="refresh-btn" :loading="loading" @click="loadAllData">刷新</button>
-		</view>
 	</view>
 </template>
 
@@ -273,7 +278,6 @@ export default {
 			clearDeptInput: '',
 			clearing: false,
 			devClearExpanded: false,
-			expandedDocs: [], // 添加展开的单据名称索引
 			statusFilterOptions: [
 				{ value: 'pending', label: '待审批' },
 				{ value: 'approved', label: '已通过' },
@@ -338,6 +342,17 @@ export default {
 		}
 		this.loadAllData()
 	},
+	async onPullDownRefresh() {
+		try {
+			this.currentPage = 1
+			await this.loadAllData()
+		} catch (e) {
+		} finally {
+			if (typeof uni !== 'undefined' && uni && typeof uni.stopPullDownRefresh === 'function') {
+				uni.stopPullDownRefresh()
+			}
+		}
+	},
 	methods: {
 		switchTab(tab) {
 			if (this.activeTab === tab) return
@@ -349,18 +364,29 @@ export default {
 		toggleStatusDropdown() {
 			this.showStatusDropdown = !this.showStatusDropdown
 		},
-		toggleDocName(id) {
-			const key = id ? String(id) : ''
-			if (!key) return
-			const idx = this.expandedDocs.indexOf(key)
-			if (idx > -1) {
-				this.expandedDocs.splice(idx, 1)
-			} else {
-				this.expandedDocs.push(key)
-			}
-		},
 		handleSearch() {
 			this.applyFilter()
+		},
+		formatCreateTime(raw) {
+			if (raw == null || raw === '') return ''
+			let d = null
+			if (typeof raw === 'number') {
+				d = new Date(raw)
+			} else {
+				const n = Number(raw)
+				if (!Number.isNaN(n) && n > 0) {
+					d = new Date(n)
+				} else {
+					d = new Date(String(raw))
+				}
+			}
+			if (Number.isNaN(d.getTime())) return ''
+			const year = d.getFullYear()
+			const month = String(d.getMonth() + 1).padStart(2, '0')
+			const day = String(d.getDate()).padStart(2, '0')
+			const hour = String(d.getHours()).padStart(2, '0')
+			const minute = String(d.getMinutes()).padStart(2, '0')
+			return `${year}-${month}-${day} ${hour}:${minute}`
 		},
 		toggleStatusOption(v) {
 			const val = `${v}`
@@ -426,12 +452,13 @@ export default {
 			} else if (this.activeTab === 'borrow') {
 				src = this.borrowDocs
 			}
-			const kw = (this.searchKeyword || '').trim().toLowerCase()
 			let list = src
-			if (kw.length > 0) {
+			const keywordRaw = this.searchKeyword ? this.searchKeyword.trim() : ''
+			if (keywordRaw) {
+				const kw = keywordRaw.toLowerCase()
 				list = src.filter((item) => {
-					const no = (item.docNo || '').toLowerCase()
-					return no.includes(kw)
+					const base = (item.searchText || item.docNo || '').toLowerCase()
+					return base.includes(kw)
 				})
 			}
 			const selected = Array.isArray(this.statusFilterSelected)
@@ -448,7 +475,12 @@ export default {
 					return selected.includes(s)
 				})
 			}
-			if (this.currentRole !== 'developer' && this.currentUsername && this.currentUsername.length > 0) {
+			if (
+				this.currentRole !== 'developer' &&
+				this.currentRole !== 'admin_2' &&
+				this.currentUsername &&
+				this.currentUsername.length > 0
+			) {
 				const uname = this.currentUsername
 				list = list.filter((item) => {
 					if (!item) return false
@@ -528,20 +560,57 @@ export default {
 						const materials = Array.isArray(item.materials) ? item.materials : []
 						const firstMaterial = materials.length > 0 ? materials[0] : {}
 						const manager = firstMaterial && firstMaterial.remark ? String(firstMaterial.remark) : ''
+						const department = item && item.department != null ? String(item.department).trim() : ''
+						const supplier = item && item.supplier != null ? String(item.supplier).trim() : ''
 						const parts = []
 						if (orderNo) parts.push(orderNo)
 						if (manager) parts.push(manager)
 						const docNo = parts.join(' ')
 						const statusVal = item.status || ''
+						const creator = item && item.creator != null ? String(item.creator) : ''
+						const recipient = item && item.recipient != null ? String(item.recipient) : ''
+						const approver = item && item.approver != null ? String(item.approver) : ''
+						const warehouseAdmin = item && item.warehouse_admin != null ? String(item.warehouse_admin) : ''
+						const createRaw = item && (item.create_time || item.createTime || item.created_at || item.createdAt)
+						const createTime = this.formatCreateTime(createRaw)
+						const keywords = []
+						if (orderNo) keywords.push(orderNo)
+						if (manager) keywords.push(manager)
+						if (department) keywords.push(department)
+						if (supplier) keywords.push(supplier)
+						if (creator) keywords.push(creator)
+						if (recipient) keywords.push(recipient)
+						if (approver) keywords.push(approver)
+						if (warehouseAdmin) keywords.push(warehouseAdmin)
+						materials.forEach((m) => {
+							if (!m) return
+							const mc1 = m.material_code != null ? String(m.material_code).trim() : ''
+							const mc2 = m.materialCode != null ? String(m.materialCode).trim() : ''
+							const codeVal = mc1 || mc2
+							const mn1 = m.material_name != null ? String(m.material_name).trim() : ''
+							const mn2 = m.materialName != null ? String(m.materialName).trim() : ''
+							const nameVal = mn1 || mn2
+							const sp1 = m.specification != null ? String(m.specification).trim() : ''
+							const sp2 = m.spec != null ? String(m.spec).trim() : ''
+							const specVal = sp1 || sp2
+							const wh = m.warehouse != null ? String(m.warehouse).trim() : ''
+							if (codeVal) keywords.push(codeVal)
+							if (nameVal) keywords.push(nameVal)
+							if (specVal) keywords.push(specVal)
+							if (wh) keywords.push(wh)
+						})
+						const searchText = keywords.join(' ').toLowerCase()
 						return {
 							id: idVal,
 							docNo: docNo || orderNo,
 							rawStatus: statusVal,
 							docType: 'inbound',
-							creator: item && item.creator != null ? String(item.creator) : '',
-							recipient: item && item.recipient != null ? String(item.recipient) : '',
-							approver: item && item.approver != null ? String(item.approver) : '',
-							warehouse_admin: item && item.warehouse_admin != null ? String(item.warehouse_admin) : ''
+							creator,
+							createTime,
+							recipient,
+							approver,
+							warehouse_admin: warehouseAdmin,
+							searchText
 						}
 					})
 			} catch (e) {
@@ -611,21 +680,59 @@ export default {
 						})
 						const warehouseNames = Array.from(warehouseSet).join('、')
 						const recipient = item && item.recipient != null ? String(item.recipient) : ''
+						const purpose = item && item.purpose != null ? String(item.purpose).trim() : ''
+						const department = item && item.department != null ? String(item.department).trim() : ''
+						const projectName1 = item && item.project_name != null ? String(item.project_name).trim() : ''
+						const projectName2 = item && item.projectName != null ? String(item.projectName).trim() : ''
+						const projectName = projectName1 || projectName2
 						const parts = []
 						if (orderNo) parts.push(orderNo)
 						if (warehouseNames) parts.push(warehouseNames)
 						if (recipient) parts.push(recipient)
 						const docNo = parts.join(' ')
 						const statusVal = item.status || ''
+						const creator = item && item.creator != null ? String(item.creator) : ''
+						const approver = item && item.approver != null ? String(item.approver) : ''
+						const warehouseAdmin = item.warehouse_admin || ''
+						const createRaw = item && (item.create_time || item.createTime || item.created_at || item.createdAt)
+						const createTime = this.formatCreateTime(createRaw)
+						const keywords = []
+						if (orderNo) keywords.push(orderNo)
+						if (warehouseNames) keywords.push(warehouseNames)
+						if (recipient) keywords.push(recipient)
+						if (purpose) keywords.push(purpose)
+						if (department) keywords.push(department)
+						if (projectName) keywords.push(projectName)
+						if (creator) keywords.push(creator)
+						if (approver) keywords.push(approver)
+						if (warehouseAdmin) keywords.push(warehouseAdmin)
+						materials.forEach((m) => {
+							if (!m) return
+							const mc1 = m && m.material_code != null ? String(m.material_code).trim() : ''
+							const mc2 = m && m.materialCode != null ? String(m.materialCode).trim() : ''
+							const codeVal = mc1 || mc2
+							const mn1 = m && m.material_name != null ? String(m.material_name).trim() : ''
+							const mn2 = m && m.materialName != null ? String(m.materialName).trim() : ''
+							const nameVal = mn1 || mn2
+							const sp1 = m && m.specification != null ? String(m.specification).trim() : ''
+							const sp2 = m && m.spec != null ? String(m.spec).trim() : ''
+							const specVal = sp1 || sp2
+							if (codeVal) keywords.push(codeVal)
+							if (nameVal) keywords.push(nameVal)
+							if (specVal) keywords.push(specVal)
+						})
+						const searchText = keywords.join(' ').toLowerCase()
 						return {
 							id: idVal,
 							docNo: docNo || orderNo,
 							rawStatus: statusVal,
 							docType: 'outbound',
-							creator: item && item.creator != null ? String(item.creator) : '',
-							recipient: recipient,
-							approver: item && item.approver != null ? String(item.approver) : '',
-							warehouse_admin: item.warehouse_admin || '',
+							creator,
+							createTime,
+							recipient,
+							approver,
+							warehouse_admin: warehouseAdmin,
+							searchText,
 							written_off: !!item.written_off
 						}
 					})
@@ -649,21 +756,59 @@ export default {
 						})
 						const warehouseNames = Array.from(warehouseSet).join('、')
 						const recipient = item && item.recipient != null ? String(item.recipient) : ''
+						const purpose = item && item.purpose != null ? String(item.purpose).trim() : ''
+						const department = item && item.department != null ? String(item.department).trim() : ''
+						const projectName1 = item && item.project_name != null ? String(item.project_name).trim() : ''
+						const projectName2 = item && item.projectName != null ? String(item.projectName).trim() : ''
+						const projectName = projectName1 || projectName2
 						const parts = []
 						if (orderNo) parts.push(orderNo)
 						if (warehouseNames) parts.push(warehouseNames)
 						if (recipient) parts.push(recipient)
 						const docNo = parts.join(' ')
 						const statusVal = item.status || ''
+						const creator = item && item.creator != null ? String(item.creator) : ''
+						const approver = item && item.approver != null ? String(item.approver) : ''
+						const warehouseAdmin = item.warehouse_admin || ''
+						const createRaw = item && (item.create_time || item.createTime || item.created_at || item.createdAt)
+						const createTime = this.formatCreateTime(createRaw)
+						const keywords = []
+						if (orderNo) keywords.push(orderNo)
+						if (warehouseNames) keywords.push(warehouseNames)
+						if (recipient) keywords.push(recipient)
+						if (purpose) keywords.push(purpose)
+						if (department) keywords.push(department)
+						if (projectName) keywords.push(projectName)
+						if (creator) keywords.push(creator)
+						if (approver) keywords.push(approver)
+						if (warehouseAdmin) keywords.push(warehouseAdmin)
+						materials.forEach((m) => {
+							if (!m) return
+							const mc1 = m && m.material_code != null ? String(m.material_code).trim() : ''
+							const mc2 = m && m.materialCode != null ? String(m.materialCode).trim() : ''
+							const codeVal = mc1 || mc2
+							const mn1 = m && m.material_name != null ? String(m.material_name).trim() : ''
+							const mn2 = m && m.materialName != null ? String(m.materialName).trim() : ''
+							const nameVal = mn1 || mn2
+							const sp1 = m && m.specification != null ? String(m.specification).trim() : ''
+							const sp2 = m && m.spec != null ? String(m.spec).trim() : ''
+							const specVal = sp1 || sp2
+							if (codeVal) keywords.push(codeVal)
+							if (nameVal) keywords.push(nameVal)
+							if (specVal) keywords.push(specVal)
+						})
+						const searchText = keywords.join(' ').toLowerCase()
 						return {
 							id: idVal,
 							docNo: docNo || orderNo,
 							rawStatus: statusVal,
 							docType: 'borrow',
-							creator: item && item.creator != null ? String(item.creator) : '',
-							recipient: recipient,
-							approver: item && item.approver != null ? String(item.approver) : '',
-							warehouse_admin: item.warehouse_admin || '',
+							creator,
+							createTime,
+							recipient,
+							approver,
+							warehouse_admin: warehouseAdmin,
+							searchText,
 							written_off: !!item.written_off
 						}
 					})
@@ -1227,7 +1372,7 @@ export default {
 	}
 	
 	.system-title {
-		font-size: 28px;
+		font-size: 25px;
 		color: #333333;
 		font-weight: 700;
 		text-align: center;
@@ -1236,9 +1381,14 @@ export default {
 		z-index: 3;
 		text-shadow: 0 2px 4px rgba(255, 255, 255, 0.3);
 	}
-	
+	.title-underline {
+	    width: 125px;
+	    height: 4px;
+	    background: linear-gradient(90deg, #4e73df, #00b4d8);
+	    border-radius: 2px;
+    }
 	.content {
-		padding: 4rpx 10rpx 10rpx;
+		padding: 4rpx 0 10rpx;
 		margin-top: 0;
 		width: 100%;
 	}
@@ -1273,23 +1423,55 @@ export default {
 		margin-bottom: 10px;
 	}
 	
-	.search-container {
+	.toolbar .search-container {
 		display: flex;
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		width: 100%;
-		margin-bottom: 10px;
+		width: calc(100% - 50px);
+		margin: 0 25px;
+		box-sizing: border-box;
 	}
-	
+
+	.search-input-wrapper {
+		position: relative;
+		display: flex;
+		align-items: center;
+		width: 100%;
+	}
+
+	.search-input-wrapper .search-input {
+		width: 100%;
+		height: 32px;
+		padding: 0 32px 0 10px;
+		line-height: 32px;
+		box-sizing: border-box;
+	}
+
+	.search-input-wrapper .search-icon {
+		position: absolute;
+		right: 10px;
+		top: 50%;
+		transform: translateY(-50%);
+		margin-left: 0;
+	}
+
+	.search-container {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
 	.search-input {
-		width: 250px;
+		flex: 1;
+		width: auto;
 		max-width: 100%;
-		padding: 20rpx 20rpx;
+		padding: 20rpx 60rpx 20rpx 20rpx;
 		border: 2rpx solid #ddd;
 		border-radius: 8rpx;
 		font-size: 28rpx;
 		background: #ffffff;
+		margin-bottom: 10px;
 	}
 	
 	.search-icon {
@@ -1297,13 +1479,23 @@ export default {
 		font-size: 24rpx;
 		color: #999;
 	}
+
+	.dev-actions-row {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-start;
+		gap: 10px;
+		margin-top: 10px;
+	}
 	
 	.dev-clear-panel {
-		margin-top: 10px;
+		width: 80vw;
 		padding: 8px;
 		border: 1px dashed #f56c6c;
 		border-radius: 6px;
 		background-color: #fff7f7;
+		box-sizing: border-box;
 	}
 	
 	.dev-clear-header {
@@ -1367,6 +1559,8 @@ export default {
 		padding: 6px 10px;
 		border-radius: 4px;
 		font-size: 12px;
+		width: 100%;
+		box-sizing: border-box;
 	}
 	
 	.dev-clear-btn[disabled] {
@@ -1374,9 +1568,11 @@ export default {
 	}
 	
 .batch-toolbar {
-		margin-top: 6px;
+		margin-top: 0;
 		display: flex;
-		justify-content: flex-start;
+		width: 80vw;
+		justify-content: center;
+		align-items: stretch;
 	}
 	
 	.batch-toggle-btn,
@@ -1389,7 +1585,9 @@ export default {
 		padding: 6px 10px;
 		border-radius: 4px;
 		font-size: 12px;
-		margin-right: 8px;
+		width: 100%;
+		box-sizing: border-box;
+		margin: 0 0 8px;
 	}
 	
 	.batch-delete-btn[disabled],
@@ -1401,8 +1599,9 @@ export default {
 	
 	.batch-actions {
 		display: flex;
-		flex-direction: row;
-		align-items: center;
+		flex-direction: column;
+		align-items: stretch;
+		width: 100%;
 	}
 	
 	.batch-delete-btn {
@@ -1410,43 +1609,53 @@ export default {
 		font-size: 10px;
 	}
 	
-.table-container {
-		width: 360px;
-		max-width: 100%;
-		margin: 0 auto;
+	/* #ifndef H5 */
+	.table-container {
+		width: calc(100% - 10px);
+		max-width: none;
+		margin: 0 5px 20px;
 		border: 1px solid #e0e0e0;
 		border-radius: 8px;
 		overflow: hidden;
+		box-sizing: border-box;
 	}
+	/* #endif */
+	
+	/* #ifdef H5 */
+	.table-container {
+		width: calc(100% - 10px);
+		max-width: none;
+		margin: 0 5px 20px;
+		border: 1px solid #e0e0e0;
+		border-radius: 8px;
+		overflow: hidden;
+		box-sizing: border-box;
+	}
+	/* #endif */
 	
 	.table-scroll {
 		width: 100%;
 	}
 	
 	.table-inner {
-		min-width: 100%;
+		min-width: 550px;
 	}
 	
 	.table-header {
 		display: flex;
-		background-color: #f5f5f5;
-		border-bottom: 1px solid #e0e0e0;
 	}
 	
 	.header-cell {
 		padding: 0 8px;
 		text-align: center;
 		font-weight: bold;
-		font-size: 12px;
-		border-right: 1px solid #e0e0e0;
+		font-size: 10px;
+		background-color: #f5f5f5;
+		border: 0;
 		height: 32px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-	}
-	
-	.header-cell:last-child {
-		border-right: none;
 	}
 	
 	.status-filter-header {
@@ -1459,13 +1668,13 @@ export default {
 	}
 	
 	.col-index {
-		width: 38px;
-		flex: 0 0 38px;
+		width: 20px;
+		flex: 0 0 20px;
 	}
 	
 	.status-col {
-		width: 70px;
-		flex: 0 0 70px;
+		width: 45px;
+		flex: 0 0 45px;
 	}
 	
 	.col-select {
@@ -1474,17 +1683,23 @@ export default {
 	}
 	
 	.col-name {
-		width: 120px;
-		flex: 0 0 120px;
+		width: 239px;
+		flex: 0 0 239px;
 	}
 	
-	.col-detail {
-		width: 65px;
-		flex: 0 0 65px;
+	.col-creator {
+		width: 60px;
+		flex: 0 0 60px;
+	}
+
+	.col-time {
+		width: 108px;
+		flex: 0 0 108px;
+		justify-content: flex-start;
 	}
 	
 	.table-content {
-		height: 840rpx;
+		max-height: 600rpx;
 	}
 
 	.status-filter-panel {
@@ -1532,66 +1747,69 @@ export default {
 	
 	.table-row {
 		display: flex;
-		border-bottom: 1px solid #f0f0f0;
-		height: 32px;
-	}
-	
-	.table-row:last-child {
-		border-bottom: none;
 	}
 	
 	.row-even {
-		background-color: #fafafa;
+		background-color: transparent;
 	}
 	
 	.row-odd {
+		background-color: transparent;
+	}
+	
+	.row-even .table-cell {
+		background-color: #f8f9fa;
+	}
+	
+	.row-odd .table-cell {
 		background-color: #ffffff;
 	}
 	
 	.table-cell {
 		padding: 0 8px;
 		text-align: center;
-		font-size: 12px;
-		border-right: 1px solid #f0f0f0;
+		font-size: 11px;
 		display: flex;
-		align-items: center;
 		justify-content: center;
+		align-items: center;
 		word-break: break-all;
 		height: 32px;
+		border: 0;
 	}
-	
-	.table-cell:last-child {
-		border-right: none;
+
+	.table-content .table-row .table-cell {
+		border-top: 1px solid #e0e0e0;
+	}
+
+	.table-cell + .table-cell {
+		border-left: 1px solid #e0e0e0;
 	}
 	
 	.doc-name-cell {
 		cursor: pointer;
 		justify-content: flex-start;
-		padding-left: 20rpx;
 	}
 	
 	.doc-name-text {
+		display: inline-block;
 		white-space: nowrap;
+		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
-		max-width: 100%;
-		display: inline-block;
 		font-size: 11px;
+		margin-left: 12rpx;
 	}
 	
-	.doc-name-text.expanded {
-		white-space: normal;
-		word-break: break-all;
-	}
-	
-	.btn-detail {
-		background-color: transparent;
+	.doc-name-text.clickable {
 		color: #4a90e2;
-		padding: 0;
-		border-radius: 0;
-		font-size: 11px;
-		text-align: center;
-		text-decoration: underline;
+	}
+
+	.time-text {
+		display: inline-block;
+		white-space: nowrap;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	
 	.status-tag {
@@ -1635,57 +1853,65 @@ export default {
 	}
 	
 	.empty-state {
-		padding: 60rpx 0;
+		padding: 40px;
 		text-align: center;
 	}
 	
 	.empty-text {
-		font-size: 30rpx;
-		color: #999;
+		color: #6c757d;
+		font-size: 16px;
 	}
 	
-	.refresh-bar {
-		padding: 8px 0 12px;
-		display: flex;
-		justify-content: center;
-		background-color: #ffffff;
+	.pagination-container {
+		background: #ffffff;
+		border-radius: 8px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+		border: 1px solid #e9ecef;
+		padding: 8px 10px;
+		margin-top: 4px;
+		margin-bottom: 60px;
+		width: 100%;
+		box-sizing: border-box;
+		text-align: center;
 	}
 	
-	.refresh-btn {
-		padding: 4px 14px;
-		font-size: 12px;
-		border-radius: 4px;
-		border: 1px solid #4a90e2;
-		color: #4a90e2;
-		background-color: #ffffff;
-	}
-	
-	.pagination {
+	.pager {
+		margin-top: 12px;
+		width: 100%;
 		display: flex;
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		padding: 8px 0;
-		border-top: 1px solid #e0e0e0;
-		background-color: #ffffff;
 	}
 	
-	.page-btn {
-		margin: 0 10px;
-		padding: 4px 10px;
-		font-size: 12px;
+	.pager-btn {
+		min-width: 80px;
+		height: 30px;
+		line-height: 30px;
+		margin: 0 8px;
+		padding: 0 12px;
 		border-radius: 4px;
-		border: 1px solid #ddd;
-		background-color: #f5f5f5;
-		color: #333;
+		border: 1px solid #4e73df;
+		background-color: #4e73df;
+		color: #ffffff;
+		font-size: 14px;
 	}
 	
-	.page-btn[disabled] {
-		opacity: 0.6;
+	.pager-btn[disabled] {
+		border-color: #cccccc;
+		background-color: #eaeaea;
+		color: #999999;
 	}
 	
-	.page-info {
-		font-size: 12px;
-		color: #666;
+	.pager-info {
+		font-size: 14px;
+		color: #333333;
 	}
+	
+	/* #ifdef H5 */
+	.col-name {
+		width: 170px;
+		flex: 0 0 170px;
+	}
+	/* #endif */
 </style>

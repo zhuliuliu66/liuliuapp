@@ -16,18 +16,21 @@
 				<text class="module-text">{{ m.label }}</text>
 			</view>
 		</view>
-    <bottom-nav />
   </view>
 </template>
 
 <script>
-import BottomNav from '../../components/bottom-nav.vue'
+import {
+  AUTH_DENIED_MESSAGE,
+  getCurrentUserContext,
+  canAccessButton
+} from '../../utils/auth-permission.js'
 	export default {
-    components: { BottomNav },
 		data() {
 			return {
 				title: '仓库管理',
 				role: '',
+        authContext: null,
 				visibleModules: [],
 				visibleSet: new Set(),
 				moduleConfigs: [
@@ -35,16 +38,15 @@ import BottomNav from '../../components/bottom-nav.vue'
 					{ key: 'outbound', icon: '出库', label: '物料出库' },
 					{ key: 'requisition', icon: '领料', label: '物料领用' },
 					{ key: 'approval', icon: '审批', label: '出入库审批' },
-					{ key: 'balance', icon: '平衡', label: '材料平衡' },
 					{ key: 'management', icon: '管理', label: '仓库系统管理' },
-					{ key: 'inventory', icon: '库存', label: '库存信息' }
+					{ key: 'inventory', icon: '库存', label: '库存信息' },
+					{ key: 'consumption', icon: '耗', label: '物料消耗信息库' }
 				]
 			}
 		},
 		computed: {
 			filteredModules() {
 				const arr = Array.isArray(this.visibleModules) ? this.visibleModules : []
-				if (this.role === 'developer' || arr.length === 0) return this.moduleConfigs
 				return this.moduleConfigs.filter(m => arr.includes(m.key))
 			}
 		},
@@ -71,30 +73,31 @@ import BottomNav from '../../components/bottom-nav.vue'
 							current = s != null ? JSON.parse(String(s)) : {} 
 						} catch (_) { current = {} }
 					}
-					// 安全访问对象属性
-					const r0 = (current.role || '').toLowerCase()
-					const r = r0 === 'approver' || r0 === 'approve' ? 'approve' : (r0 === 'manager' || r0 === 'manger' ? 'manger' : (r0 === 'developer' || r0 === 'admin' || r0 === 'develop' ? 'developer' : r0))
-					this.role = r.length > 0 ? r : 'developer'
-					const map = {
-						developer: ['inbound','outbound','requisition','approval','balance','management','inventory'],
-						worker: ['requisition','approval'],
-						manger: ['inbound','outbound','approval','inventory'],
-						approve: ['inbound','approval','inventory'],
-						out_house: ['outbound','inventory','approval'],
-						in_house: ['inbound','approval']
-					}
-					let arr = map[this.role]
-					if (arr == null) arr = map['developer']
-					if (arr == null || arr.length === 0) arr = this.moduleConfigs.map(m => m.key)
+          const ctx = getCurrentUserContext(current)
+          this.authContext = ctx
+					this.role = ctx.role || ''
+					const arr = this.moduleConfigs
+            .map((m) => m.key)
+            .filter((key) => canAccessButton('/pages/warehouse/index.vue', key, ctx))
 					this.visibleModules = Array.isArray(arr) ? arr : []
 					this.visibleSet = new Set(this.visibleModules)
 				} catch (e) {
-					this.role = 'developer'
-					this.visibleModules = this.moduleConfigs.map(m => m.key)
+					this.role = ''
+					this.visibleModules = []
 					this.visibleSet = new Set(this.visibleModules)
 				}
 			},
 			navigateToSubModule(module) {
+        const ctx = this.authContext || { roles: [], departments: [] }
+        if (!canAccessButton('/pages/warehouse/index.vue', module, ctx)) {
+          if (typeof uni !== 'undefined' && uni && typeof uni.showToast === 'function') {
+            uni.showToast({
+              title: AUTH_DENIED_MESSAGE,
+              icon: 'none'
+            })
+          }
+          return
+        }
 				switch(module) {
 					case 'inbound':
 						uni.navigateTo({
@@ -116,11 +119,6 @@ import BottomNav from '../../components/bottom-nav.vue'
 							url: '/pages/warehouse/approval/index'
 						})
 						break;
-					case 'balance':
-						uni.navigateTo({
-							url: '/pages/warehouse/balance/index'
-						})
-						break;
 					case 'management':
 						uni.navigateTo({
 							url: '/pages/warehouse/management/index'
@@ -129,6 +127,11 @@ import BottomNav from '../../components/bottom-nav.vue'
 					case 'inventory':
 						uni.navigateTo({
 							url: '/pages/warehouse/inventory/index'
+						})
+						break;
+					case 'consumption':
+						uni.navigateTo({
+							url: '/pages/warehouse/management/consumption'
 						})
 						break;
 				}

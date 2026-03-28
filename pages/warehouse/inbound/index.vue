@@ -45,48 +45,73 @@
 			
 			<!-- 表格容器 -->
 			<view class="table-container">
-				<!-- 表格头部 -->
-				<view class="table-header">
-					<view class="header-cell col-index">序号</view>
-					<view class="header-cell status-col">单据状态</view>
-					<view class="header-cell col-name">入库单名称</view>
-					<view class="header-cell col-detail">详情查看</view>
-				</view>
-				
-				<!-- 表格内容 -->
-				<scroll-view class="table-content" scroll-y="true" scroll-x="true">
-					<view :class="['table-row', (index % 2 === 0) ? 'row-even' : 'row-odd']" v-for="(inbound, index) in filteredInbounds" :key="index">
-						<view class="table-cell col-index">{{ index + 1 }}</view>
-						<view class="table-cell status-col">
-							<text class="status-tag" :class="getApprovalStatusClass(inbound.rawStatus)">{{ getApprovalStatusText(inbound.rawStatus) }}</text>
+				<scroll-view class="table-scroll" scroll-x="true" scroll-y="true">
+					<view class="table-inner">
+						<view class="table-header table-row">
+							<view class="table-cell header-cell col-2">序号</view>
+							<view class="table-cell header-cell status-col">单据状态</view>
+							<view class="table-cell header-cell col-3">单据名称</view>
+							<view class="table-cell header-cell col-creator">创建人</view>
+							<view class="table-cell header-cell col-time">创建时间</view>
+							<view class="table-cell header-cell col-approver">审批人</view>
+							<view class="table-cell header-cell col-approve-time">审批时间</view>
 						</view>
-						<view class="table-cell inbound-name-cell col-name" @click="toggleInboundName(index)">
-							<text class="inbound-name-text" :class="{ 'expanded': expandedInbounds.includes(index) }">{{ inbound.inboundName }}</text>
+						<view class="table-content">
+							<view
+								:class="['table-row', (index % 2 === 0) ? 'row-even' : 'row-odd']"
+								v-for="(inbound, index) in filteredInbounds"
+								:key="index"
+							>
+								<view class="table-cell col-2">{{ index + 1 }}</view>
+								<view class="table-cell status-col">
+									<text class="status-tag" :class="getApprovalStatusClass(inbound.rawStatus)">{{ getApprovalStatusText(inbound.rawStatus) }}</text>
+								</view>
+								<view class="table-cell inbound-name-cell col-3" @click="viewDetails(inbound)">
+									<text class="inbound-name-text clickable" :class="{ 'expanded': expandedInbounds.includes(index) }">{{ inbound.inboundName }}</text>
+								</view>
+								<view class="table-cell col-creator">
+									{{ inbound.creator }}
+								</view>
+								<view class="table-cell col-time">
+									{{ inbound.createTime }}
+								</view>
+								<view class="table-cell col-approver">
+									{{ inbound.approver || '-' }}
+								</view>
+								<view class="table-cell col-approve-time">
+									{{ inbound.approvalTime || '-' }}
+								</view>
+							</view>
+							<view class="empty-state" v-if="filteredInbounds.length === 0">
+								<text class="empty-text">{{ searchKeyword ? '未找到匹配的入库单' : '暂无入库单数据' }}</text>
+							</view>
 						</view>
-						<view class="table-cell col-detail">
-							<view class="btn-detail" @click="viewDetails(inbound)">详情查看</view>
-						</view>
-					</view>
-					
-					<!-- 空状态 -->
-					<view class="empty-state" v-if="filteredInbounds.length === 0">
-						<text class="empty-text">{{ searchKeyword ? '未找到匹配的入库单' : '暂无入库单数据' }}</text>
 					</view>
 				</scroll-view>
 			</view>
 			
 			<!-- 分页组件 -->
-			<view class="pagination" v-if="filteredInbounds.length > 0">
-				<button class="page-btn" :disabled="currentPage === 1" @click="prevPage">上一页</button>
-				<view class="page-info">
-					<text class="page-text">第{{ currentPage }}页/共{{ totalPages }}页</text>
-					<text class="total-text">共{{ totalInbounds }}条</text>
+			<view class="pagination-container" v-if="totalPages > 0">
+				<view class="pager">
+					<button
+						class="pager-btn"
+						:disabled="currentPage <= 1"
+						@click="prevPage"
+					>
+						上一页
+					</button>
+					<text class="pager-info">
+						第 {{ currentPage }} / {{ totalPages }} 页（共 {{ totalInbounds }} 条）
+					</text>
+					<button
+						class="pager-btn"
+						:disabled="currentPage >= totalPages"
+						@click="nextPage"
+					>
+						下一页
+					</button>
 				</view>
-				<button class="page-btn" :disabled="currentPage === totalPages" @click="nextPage">下一页</button>
 			</view>
-		</view>
-		<view class="refresh-bar">
-			<button class="refresh-btn" :loading="loading" @click="loadInboundData">刷新</button>
 		</view>
     <bottom-nav />
   </view>
@@ -121,6 +146,17 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		onShow() {
 			this.currentPage = 1
 			this.loadInboundData()
+		},
+		async onPullDownRefresh() {
+			try {
+				this.currentPage = 1
+				await this.loadInboundData()
+			} catch (e) {
+			} finally {
+				if (typeof uni !== 'undefined' && uni && typeof uni.stopPullDownRefresh === 'function') {
+					uni.stopPullDownRefresh()
+				}
+			}
 		},
 		methods: {
 			handleFunction(type) {
@@ -193,22 +229,66 @@ import BottomNav from '../../../components/bottom-nav.vue'
 						const materials = Array.isArray(item.materials) ? item.materials : [];
 						const firstMaterial = materials.length > 0 ? materials[0] : {};
 						const manager = firstMaterial && firstMaterial.remark ? String(firstMaterial.remark) : '';
+						const creator = item && item.creator != null ? String(item.creator) : '';
+						const recipient = item && item.recipient != null ? String(item.recipient) : '';
+						const approver = item && item.approver != null ? String(item.approver) : '';
+						const warehouseAdmin = item && item.warehouse_admin != null ? String(item.warehouse_admin) : '';
+						const department = item && item.department != null ? String(item.department).trim() : '';
+						const supplier = item && item.supplier != null ? String(item.supplier).trim() : '';
+						const warehouseSet = new Set();
 						const parts = [];
 						if (orderNo) parts.push(String(orderNo));
 						if (manager) parts.push(manager);
+						const keywords = [];
+						if (orderNo) keywords.push(String(orderNo));
+						if (manager) keywords.push(manager);
+						if (department) keywords.push(department);
+						if (supplier) keywords.push(supplier);
+						if (creator) keywords.push(creator);
+						if (recipient) keywords.push(recipient);
+						if (approver) keywords.push(approver);
+						if (warehouseAdmin) keywords.push(warehouseAdmin);
+						materials.forEach((m) => {
+							if (!m) return;
+							const mc1 = m.material_code != null ? String(m.material_code).trim() : '';
+							const mc2 = m.materialCode != null ? String(m.materialCode).trim() : '';
+							const codeVal = mc1 || mc2;
+							const mn1 = m.material_name != null ? String(m.material_name).trim() : '';
+							const mn2 = m.materialName != null ? String(m.materialName).trim() : '';
+							const materialName = mn1 || mn2;
+							const sp1 = m.specification != null ? String(m.specification).trim() : '';
+							const sp2 = m.spec != null ? String(m.spec).trim() : '';
+							const specVal = sp1 || sp2;
+							const wh = m.warehouse != null ? String(m.warehouse).trim() : '';
+							if (codeVal) keywords.push(codeVal);
+							if (materialName) keywords.push(materialName);
+							if (specVal) keywords.push(specVal);
+							if (wh) {
+								keywords.push(wh);
+								warehouseSet.add(wh);
+							}
+						});
+						const warehouseNames = Array.from(warehouseSet).join('、');
+						const materialKinds = materials.length;
+						if (warehouseNames) parts.push(warehouseNames);
+						if (materialKinds > 0) parts.push(materialKinds + '种物料');
 						const nameVal = parts.join(' ');
 						const statusVal = item.status || '';
 						const createTs = item.create_time || '';
+						const approveTs = item.approval_time || '';
+						const searchText = keywords.join(' ').toLowerCase();
 						return {
 							id: idVal,
 							inboundName: nameVal || String(orderNo || ''),
-							createTime: createTs,
+							createTime: createTs ? this.formatTime(createTs) : '',
+							approvalTime: approveTs ? this.formatTime(approveTs) : '',
 							status: statusVal,
 							rawStatus: statusVal,
-							creator: item && item.creator != null ? String(item.creator) : '',
-							recipient: item && item.recipient != null ? String(item.recipient) : '',
-							approver: item && item.approver != null ? String(item.approver) : '',
-							warehouse_admin: item && item.warehouse_admin != null ? String(item.warehouse_admin) : ''
+							creator,
+							recipient,
+							approver,
+							warehouse_admin: warehouseAdmin,
+							searchText
 						};
 					});
 					if (roleNorm !== 'developer' && username.length > 0) {
@@ -238,12 +318,16 @@ import BottomNav from '../../../components/bottom-nav.vue'
 			
 			// 搜索功能
 			handleSearch() {
-				if (this.searchKeyword.trim() === '') {
-					this.filteredInbounds = [...this.inbounds]
+				const raw = this.searchKeyword ? this.searchKeyword.trim() : '';
+				if (raw === '') {
+					this.filteredInbounds = [...this.inbounds];
 				} else {
-					this.filteredInbounds = this.inbounds.filter(inbound => 
-						inbound.inboundName.toLowerCase().includes(this.searchKeyword.toLowerCase())
-					)
+					const kw = raw.toLowerCase();
+					this.filteredInbounds = this.inbounds.filter((inbound) => {
+						if (!inbound) return false;
+						const base = (inbound.searchText || inbound.inboundName || '').toLowerCase();
+						return base.includes(kw);
+					});
 				}
 				this.currentPage = 1
 			},
@@ -361,7 +445,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	}
 	
 	.system-title {
-		font-size: 28px;
+		font-size: 25px;
 		font-weight: 700;
 		color: #2c3e50;
 		margin-bottom: 8px;
@@ -372,7 +456,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	}
 
 	.title-underline {
-		width: 80px;
+		width: 110px;
 		height: 4px;
 		background: linear-gradient(90deg, #4e73df, #00b4d8);
 		margin: 0 auto;
@@ -570,66 +654,130 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	}
 	
 	/* 表格样式 */
+	/* #ifndef H5 */
 	.table-container {
-		width: 350px;
-		max-width: 100%;
-		margin: 0 auto;
+		width: min(calc(100% - 6px), 689px);
+		max-width: 689px;
+		margin: 0 auto 20px;
 		border: 1px solid #e0e0e0;
 		border-radius: 8px;
 		overflow: hidden;
+		box-sizing: border-box;
+	}
+	/* #endif */
+	
+	/* #ifdef H5 */
+	.table-container {
+		width: calc(70% );
+		max-width: none;
+		margin: 0 auto 20px;
+		border: 1px solid #e0e0e0;
+		border-radius: 8px;
+		overflow: hidden;
+		box-sizing: border-box;
+	}
+	/* #endif */
+	
+	.table-scroll {
+		width: 100%;
+	}
+	
+	.table-inner {
+		min-width: 689px;
 	}
 	
 	.table-header {
 		display: flex;
-		background-color: #f5f5f5;
-		border-bottom: 1px solid #e0e0e0;
 	}
 	
 	.header-cell {
-		padding: 0 8px;
-		text-align: center;
 		font-weight: bold;
-		font-size: 13px;
-		border-right: 1px solid #e0e0e0;
-		height: 32px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		font-size: 10px;
+		background-color: #f5f5f5;
+		border: 0;
 	}
 	
-	.header-cell:last-child {
-		border-right: none;
-	}
-	
-	.col-1 { width: 10%; }
-	.col-2 { width: 15%; }
-	.col-3 { width: 50%; }
-	.col-4 { width: 25%; }
-	
-	.col-select {
+	.col-1 {
 		width: 40px;
 		flex: 0 0 40px;
 	}
 	
-	.col-index {
-		width: 35px;
-		flex: 0 0 35px;
+	.col-2 {
+		width: 10px;
+		flex: 0 0 10px;
+	}
+	
+	.col-3 {
+		width: 249px;
+		flex: 0 0 249px;
+	}
+	
+	.col-creator {
+		width: 60px;
+		flex: 0 0 60px;
+	}
+	
+	.col-time {
+		width: 115px;
+		flex: 0 0 115px;
+	}
+
+	.col-approver {
+		width: 70px;
+		flex: 0 0 70px;
+	}
+
+	.col-approve-time {
+		width: 140px;
+		flex: 0 0 140px;
 	}
 	
 	.status-col {
-		width: 60px;
-		flex: 0 0 60px;
+		width: 45px;
+		flex: 0 0 45px;
 	}
 	
-	.col-name {
-		width: 120px;
-		flex: 0 0 120px;
+	/* #ifdef H5 */
+	.table-inner {
+		width: 100%;
+		min-width: 100%;
 	}
-	
-	.col-detail {
-		width: 60px;
-		flex: 0 0 60px;
+
+	.col-3 {
+		width: 33%;
+		flex: 0 0 33%;
 	}
+
+	.col-2 {
+		width: 7%;
+		flex: 0 0 7%;
+	}
+
+	.status-col {
+		width: 10%;
+		flex: 0 0 10%;
+	}
+
+	.col-creator {
+		width: 10%;
+		flex: 0 0 10%;
+	}
+
+	.col-time {
+		width: 15%;
+		flex: 0 0 15%;
+	}
+
+	.col-approver {
+		width: 10%;
+		flex: 0 0 10%;
+	}
+
+	.col-approve-time {
+		width: 15%;
+		flex: 0 0 15%;
+	}
+	/* #endif */
 	
 	.table-content {
 		max-height: 600rpx;
@@ -637,54 +785,76 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	
 	.table-row {
 		display: flex;
-		border-bottom: 1px solid #f0f0f0;
-		height: 32px;
-	}
-	
-	.table-row:last-child {
-		border-bottom: none;
 	}
 	
 	.row-even {
-		background-color: #fafafa;
+		background-color: transparent;
 	}
 	
 	.row-odd {
-		background-color: #ffffff;
+		background-color: transparent;
 	}
 	
 	.table-cell {
 		padding: 0 8px;
 		text-align: center;
-		font-size: 12px;
-		border-right: 1px solid #f0f0f0;
+		font-size: 11px;
 		display: flex;
-		align-items: center;
 		justify-content: center;
+		align-items: center;
 		word-break: break-all;
 		height: 32px;
+		border: 0;
+		box-sizing: border-box;
 	}
 	
-	.table-cell:last-child {
-		border-right: none;
+	.table-content .table-row .table-cell {
+		border-top: 1px solid #e0e0e0;
+	}
+	
+	.table-cell + .table-cell {
+		border-left: 1px solid #e0e0e0;
+	}
+
+	/* #ifdef H5 */
+	.table-cell {
+		padding: 0 2px;
+		font-size: 10px;
+	}
+
+	.header-cell {
+		font-size: 9px;
+		box-sizing: border-box;
+	}
+	/* #endif */
+	
+	.row-even .table-cell {
+		background-color: #f8f9fa;
+	}
+	
+	.row-odd .table-cell {
+		background-color: #ffffff;
 	}
 	
 	.inbound-name-cell {
 		justify-content: flex-start;
-		padding-left: 20rpx;
 	}
 	
 	.inbound-name-text {
+		display: inline-block;
 		white-space: nowrap;
+		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
-		max-width: 100%;
-		display: inline-block;
+		margin-left: 12rpx;
+	}
+	
+	.inbound-name-text.clickable {
+		color: #4a90e2;
 	}
 	
 	.inbound-name-text.expanded {
-		white-space: normal;
-		word-break: break-all;
+		white-space: nowrap;
 	}
 	
 	.btn-detail {
@@ -692,11 +862,12 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		color: #007bff;
 		padding: 0;
 		border-radius: 0;
-		font-size: 13px;
+		font-size: 11px;
 		text-align: center;
+		text-decoration: none;
+		border: none;
 	}
 	
-	/* 状态标签样式 */
 	.status-tag {
 		padding: 0;
 		border-radius: 0;
@@ -704,14 +875,6 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		color: #333;
 		text-align: center;
 		background-color: transparent;
-	}
-
-	.inbound-name-cell .inbound-name-text {
-		font-size: 11px;
-	}
-
-	.col-detail .btn-detail {
-		font-size: 11px;
 	}
 	
 	.status-pending {
@@ -747,53 +910,50 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		color: #999;
 	}
 	
-	.refresh-bar {
-		padding: 8px 0 12px;
-		display: flex;
-		justify-content: center;
-		background-color: #ffffff;
-	}
-	
-	.refresh-btn {
-		padding: 4px 14px;
-		font-size: 12px;
-		border-radius: 4px;
-		border: 1px solid #4a90e2;
-		color: #4a90e2;
-		background-color: #ffffff;
-	}
-	
 	/* 分页样式 */
-	.pagination {
+	.pagination-container {
+		background: #ffffff;
+		border-radius: 8px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+		border: 1px solid #e9ecef;
+		padding: 8px 10px;
+		margin-top: 4px;
+		margin-bottom: 60px;
+		width: 100%;
+		box-sizing: border-box;
+		text-align: center;
+	}
+	
+	.pager {
+		margin-top: 12px;
+		width: 100%;
 		display: flex;
-		justify-content: space-between;
+		flex-direction: row;
 		align-items: center;
-		margin-top: 30rpx;
-		padding: 0 20rpx;
+		justify-content: center;
 	}
 	
-	.page-btn {
-		background-color: #007bff;
-		color: white;
-		border: none;
-		padding: 15rpx 30rpx;
-		border-radius: 8rpx;
-		font-size: 28rpx;
+	.pager-btn {
+		min-width: 80px;
+		height: 30px;
+		line-height: 30px;
+		margin: 0 8px;
+		padding: 0 12px;
+		border-radius: 4px;
+		border: 1px solid #4e73df;
+		background-color: #4e73df;
+		color: #ffffff;
+		font-size: 14px;
 	}
 	
-	.page-btn[disabled] {
-		background-color: #ccc;
+	.pager-btn[disabled] {
+		border-color: #cccccc;
+		background-color: #eaeaea;
+		color: #999999;
 	}
 	
-	.page-info {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-	
-	.page-text, .total-text {
-		font-size: 26rpx;
-		color: #666;
-		margin: 5rpx 0;
+	.pager-info {
+		font-size: 14px;
+		color: #333333;
 	}
 </style>

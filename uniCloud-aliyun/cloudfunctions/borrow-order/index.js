@@ -1,6 +1,104 @@
 'use strict';
 
 const db = uniCloud.database();
+let uniPush = null;
+try {
+  if (typeof uniCloud !== 'undefined' && uniCloud && typeof uniCloud.getPushManager === 'function') {
+    uniPush = uniCloud.getPushManager({
+      appId: '__UNI__773152B'
+    });
+  }
+} catch (e) {
+  uniPush = null;
+}
+
+const CABLE_CODES = ['GL001', 'GL002', 'GL003', 'GL004', 'GL005'];
+const FX_CODES = ['GFX002', 'GFX003', 'GFX004'];
+const GJX_CODES = ['GJX002', 'GJX003', 'GJX004'];
+const BALANCE_REQUIRED_CODES = CABLE_CODES.concat(FX_CODES).concat(GJX_CODES);
+
+function isBalanceRequiredMaterialCode(code) {
+  const val = code != null ? String(code).trim() : '';
+  if (!val) {
+    return false;
+  }
+  return BALANCE_REQUIRED_CODES.includes(val);
+}
+
+function orderContainsBalanceRequiredMaterial(order) {
+  const mats = Array.isArray(order && order.materials) ? order.materials : [];
+  for (let i = 0; i < mats.length; i++) {
+    const item = mats[i];
+    const rawCode = item && (item.material_code != null ? item.material_code : item.materialCode);
+    if (isBalanceRequiredMaterialCode(rawCode)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function sendPushToUser(username, title, content, payload) {
+  try {
+    if (!uniPush) {
+      console.error('sendPushToUser skip: uniPush not initialized');
+      return;
+    }
+    const uname = username != null ? String(username).trim() : '';
+    if (!uname) {
+      console.error('sendPushToUser skip: empty username');
+      return;
+    }
+    const usersCol = db.collection('users');
+    const messageCol = db.collection('messages');
+    let user = null;
+    let ures = await usersCol.where({ username: uname, status: 'active' }).limit(1).get();
+    if (ures && Array.isArray(ures.data) && ures.data.length > 0) {
+      user = ures.data[0];
+    } else {
+      ures = await usersCol.where({ name: uname, status: 'active' }).limit(1).get();
+      if (ures && Array.isArray(ures.data) && ures.data.length > 0) {
+        user = ures.data[0];
+      }
+    }
+    if (!user) {
+      console.error('sendPushToUser skip: user not found by username or name', uname);
+      return;
+    }
+    const cid = user && user.pushClientId != null ? String(user.pushClientId).trim() : '';
+    if (!cid) {
+      console.error('sendPushToUser skip: missing pushClientId for user', uname);
+      return;
+    }
+    const now = Date.now();
+    try {
+      await messageCol.add({
+        username: user && user.username ? String(user.username) : '',
+        name: user && user.name ? String(user.name) : '',
+        title: title != null ? String(title) : '',
+        content: content != null ? String(content) : '',
+        type: payload && payload.type ? String(payload.type) : 'borrow',
+        source: 'borrow-order.sendPushToUser',
+        link: payload && payload.url ? String(payload.url) : '',
+        payload: payload || {},
+        status: 'unread',
+        create_time: now
+      });
+    } catch (e) {
+    }
+    const body = {
+      push_clientid: cid,
+      force_notification: true,
+      title: title != null ? String(title) : '',
+      content: content != null ? String(content) : '',
+      payload: payload || {}
+    };
+    console.log('sendPushToUser sending', uname, cid, body);
+    const res = await uniPush.sendMessage(body);
+    console.log('sendPushToUser result', res);
+  } catch (err) {
+    console.error('sendPushToUser error', err);
+  }
+}
 
 exports.main = async (event, context) => {
   const { action, data } = event || {};
@@ -67,7 +165,28 @@ async function createBorrowOrder(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
+  };
+  const getUserRoles = (user) => {
+    const list = [];
+    if (user && Array.isArray(user.roles)) {
+      user.roles.forEach(val => {
+        const nr = normalizeRole(val);
+        if (nr && !list.includes(nr)) {
+          list.push(nr);
+        }
+      });
+    }
+    if (user && user.role != null) {
+      const nr = normalizeRole(user.role);
+      if (nr && !list.includes(nr)) {
+        list.push(nr);
+      }
+    }
+    return list;
   };
   const users = db.collection('users');
   const ures = await users.where({ username: creator, status: 'active' }).get();
@@ -76,9 +195,22 @@ async function createBorrowOrder(data) {
   if (String(u.company || '') !== String(company || '')) {
     return { code: 403, message: '创建人公司与单据公司不一致' };
   }
-  const role = normalizeRole(u.role);
-  if (!['out_house', 'manger', 'developer'].includes(role)) {
-    return { code: 403, message: '无权限创建借料单' };
+  const roles = getUserRoles(u);
+  const isDeveloper = roles.includes('developer');
+  const isOutHouse = roles.includes('out_house');
+  if (!isOutHouse && !isDeveloper) {
+    return { code: 403, message: '无权限创建借料单，仅允许出库角色账号创建' };
+  }
+  let isRecipientDebugger = false;
+  if (recipient) {
+    try {
+      const recRes = await users.where({ username: String(recipient).trim(), status: 'active' }).get();
+      const rec = recRes.data && recRes.data[0];
+      if (rec) {
+        const recRoles = getUserRoles(rec);
+        isRecipientDebugger = recRoles.includes('debugger');
+      }
+    } catch (e) {}
   }
   if (recipient) {
     try {
@@ -90,13 +222,59 @@ async function createBorrowOrder(data) {
         converted: cmd.neq(true),
         company: String(company)
       };
-      const cntRes = await borrowCol.where(where).count();
-      const total = typeof cntRes.total === 'number' ? cntRes.total : 0;
-      if (role !== 'developer' && total > 3) {
+      const listRes = await borrowCol.where(where).field({ materials: 1 }).get();
+      const rows = listRes && Array.isArray(listRes.data) ? listRes.data : [];
+      let total = 0;
+      rows.forEach(order => {
+        if (orderContainsBalanceRequiredMaterial(order)) {
+          total += 1;
+        }
+      });
+      if (!isDeveloper && !isRecipientDebugger && total > 3) {
         return { code: 403, message: '该领料人员存在超过3张未平料借料单，禁止继续借料' };
       }
     } catch (e) {
       return { code: 500, message: '校验领料人员未平料借料单数量失败' };
+    }
+  }
+  if (recipient) {
+    try {
+      const checkRes = await uniCloud.callFunction({
+        name: 'outbound-order',
+        data: {
+          action: 'check_recipient_cable_rules',
+          data: {
+            recipient: String(recipient).trim(),
+            company: String(company).trim(),
+            materials: Array.isArray(materials) ? materials : []
+          }
+        }
+      });
+      const result = checkRes && checkRes.result ? checkRes.result : null;
+      if (!result || result.code !== 200) {
+        const msg = result && result.message ? String(result.message) : '校验物料消耗库存状况失败';
+        return { code: 500, message: msg };
+      }
+      const payload = result.data || {};
+      const abnormalCount = Number(payload.abnormalCount || 0);
+      const invalidItems = Array.isArray(payload.invalidItems) ? payload.invalidItems : [];
+      if (!isDeveloper && abnormalCount >= 3) {
+        return { code: 403, message: '该领料人员在物料消耗信息库中存在3条及以上库存异常记录，禁止继续借料' };
+      }
+      if (invalidItems.length > 0) {
+        const desc = invalidItems.map(it => {
+          const wh = it && it.warehouse ? String(it.warehouse).trim() : '';
+          const code = it && it.material_code ? String(it.material_code).trim() : '';
+          const label = it && it.stockStatusLabel ? String(it.stockStatusLabel).trim() : '';
+          return `${wh}-${code}(${label || '未知状态'})`;
+        }).join('；');
+        return {
+          code: 400,
+          message: `仅允许库存状况为“库存告急”的光缆类物料(GL001-GL005)借料，以下物料不满足条件：${desc}`
+        };
+      }
+    } catch (e) {
+      return { code: 500, message: '校验物料消耗库存状况失败' };
     }
   }
   const users2 = db.collection('users');
@@ -104,8 +282,9 @@ async function createBorrowOrder(data) {
   const wa = waRes.data && waRes.data[0];
   if (!wa) return { code: 404, message: '仓库管理员不存在' };
   if (String(wa.company || '') !== String(company || '')) return { code: 403, message: '仓库管理员公司与单据公司不一致' };
-  const waRole = normalizeRole(wa.role);
-  if (waRole !== 'approve') return { code: 403, message: '仓库管理员必须为 approve 角色' };
+  const waRoles = getUserRoles(wa);
+  const isApprove = waRoles.includes('approve');
+  if (!isApprove) return { code: 403, message: '仓库管理员必须为 approve 角色' };
 
   // 校验物料编码存在
   const codes = materials.map(m => m.material_code).filter(Boolean);
@@ -153,6 +332,27 @@ async function createBorrowOrder(data) {
     create_time: now,
     update_time: now
   });
+  try {
+    const orderId = ret && ret.id ? String(ret.id) : '';
+    const companyStr = String(company || '');
+    const basePayload = {
+      type: 'borrow',
+      orderId: orderId,
+      orderNumber: orderNo,
+      company: companyStr
+    };
+    const approverUser = approver ? String(approver).trim() : '';
+    if (approverUser) {
+      await sendPushToUser(
+        approverUser,
+        '有新的借料单待审批',
+        `借料单${orderNo}已提交，请尽快审批`,
+        basePayload
+      );
+    }
+  } catch (e) {
+    console.error('createBorrowOrder push error', e);
+  }
   return { code: 200, message: '创建成功', id: ret.id, order_number: orderNo };
 }
 
@@ -172,10 +372,13 @@ async function countUnbalancedForRecipients(data) {
   if (company) {
     where.company = String(company);
   }
-  const res = await col.where(where).field({ recipient: 1 }).get();
+  const res = await col.where(where).field({ recipient: 1, materials: 1 }).get();
   const counts = {};
   const rows = res && Array.isArray(res.data) ? res.data : [];
   rows.forEach(item => {
+    if (!orderContainsBalanceRequiredMaterial(item)) {
+      return;
+    }
     const k = item && item.recipient != null ? String(item.recipient).trim() : '';
     if (!k) return;
     counts[k] = (counts[k] || 0) + 1;
@@ -207,10 +410,27 @@ async function approveBorrowOrder(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
   };
-  const role = normalizeRole(u.role);
-  if (!['manger', 'developer'].includes(role)) {
+  const roles = [];
+  if (Array.isArray(u.roles)) {
+    u.roles.forEach(val => {
+      const nr = normalizeRole(val);
+      if (nr && !roles.includes(nr)) {
+        roles.push(nr);
+      }
+    });
+  }
+  if (u.role != null) {
+    const nr = normalizeRole(u.role);
+    if (nr && !roles.includes(nr)) {
+      roles.push(nr);
+    }
+  }
+  if (!roles.includes('manger') && !roles.includes('developer')) {
     return { code: 403, message: '无权限审批借料单' };
   }
 
@@ -232,6 +452,26 @@ async function approveBorrowOrder(data) {
     approval_time: Date.now(),
     update_time: Date.now()
   });
+  try {
+    const orderNo = order && order.order_number ? String(order.order_number) : '';
+    const company = order && order.company ? String(order.company) : '';
+    const basePayload = {
+      type: 'borrow',
+      orderId: id,
+      orderNumber: orderNo,
+      company
+    };
+    const recipient = order && order.recipient ? String(order.recipient).trim() : '';
+    if (recipient) {
+      await sendPushToUser(recipient, '借料单审批通过', `借料单${orderNo}已审批通过`, basePayload);
+    }
+    const warehouseAdmin = order && order.warehouse_admin ? String(order.warehouse_admin).trim() : '';
+    if (warehouseAdmin) {
+      await sendPushToUser(warehouseAdmin, '借料单待出库', `借料单${orderNo}已审批通过，请尽快出库`, basePayload);
+    }
+  } catch (e) {
+    console.error('approveBorrowOrder push error', e);
+  }
   return { code: 200, message: '审批通过' };
 }
 
@@ -259,10 +499,27 @@ async function rejectBorrowOrder(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
   };
-  const role = normalizeRole(u.role);
-  if (!['manger', 'developer'].includes(role)) {
+  const roles = [];
+  if (Array.isArray(u.roles)) {
+    u.roles.forEach(val => {
+      const nr = normalizeRole(val);
+      if (nr && !roles.includes(nr)) {
+        roles.push(nr);
+      }
+    });
+  }
+  if (u.role != null) {
+    const nr = normalizeRole(u.role);
+    if (nr && !roles.includes(nr)) {
+      roles.push(nr);
+    }
+  }
+  if (!roles.includes('manger') && !roles.includes('developer')) {
     return { code: 403, message: '无权限审批借料单' };
   }
 
@@ -349,10 +606,27 @@ async function confirmBorrowOutbound(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
   };
-  const role = normalizeRole(u.role);
-  if (role !== 'approve') {
+  const roles = [];
+  if (Array.isArray(u.roles)) {
+    u.roles.forEach(val => {
+      const nr = normalizeRole(val);
+      if (nr && !roles.includes(nr)) {
+        roles.push(nr);
+      }
+    });
+  }
+  if (u.role != null) {
+    const nr = normalizeRole(u.role);
+    if (nr && !roles.includes(nr)) {
+      roles.push(nr);
+    }
+  }
+  if (!roles.includes('approve')) {
     return { code: 403, message: '仅仓库管理员可以确认出库' };
   }
 
@@ -371,6 +645,27 @@ async function confirmBorrowOutbound(data) {
     outbound_confirm_time: now,
     update_time: now
   });
+  try {
+    const orderNo = order && order.order_number ? String(order.order_number) : '';
+    const creatorUser = order && order.creator ? String(order.creator).trim() : '';
+    const company = order && order.company ? String(order.company) : '';
+    const payload = {
+      type: 'borrow',
+      orderId: id,
+      orderNumber: orderNo,
+      company
+    };
+    if (creatorUser) {
+      await sendPushToUser(
+        creatorUser,
+        `借料单${orderNo}已出库`,
+        `您开具的${orderNo}已出库，特此通知。`,
+        payload
+      );
+    }
+  } catch (e) {
+    console.error('confirmBorrowOutbound push error', e);
+  }
   return { code: 200, message: '确认出库成功' };
 }
 
@@ -402,10 +697,27 @@ async function cancelBorrowOutbound(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
   };
-  const role = normalizeRole(u.role);
-  if (role !== 'approve') {
+  const roles = [];
+  if (Array.isArray(u.roles)) {
+    u.roles.forEach(val => {
+      const nr = normalizeRole(val);
+      if (nr && !roles.includes(nr)) {
+        roles.push(nr);
+      }
+    });
+  }
+  if (u.role != null) {
+    const nr = normalizeRole(u.role);
+    if (nr && !roles.includes(nr)) {
+      roles.push(nr);
+    }
+  }
+  if (!roles.includes('approve')) {
     return { code: 403, message: '仅仓库管理员可以取消出库' };
   }
 
@@ -1144,7 +1456,9 @@ async function exportBorrowOrderPdf(data) {
       if (s === 'approved' && !w) return '待出库';
       if ((s === 'approved' && w) || s === 'completed') return '已出库';
       if (s === 'pending') return '待审批';
-      return '待审批';
+      if (s === 'rejected') return '已拒绝';
+      if (s === 'canceled') return '已取消';
+      return '未知状态';
     };
     const outboundTime = order.outbound_confirm_time || order.update_time || null;
 
@@ -1286,7 +1600,9 @@ async function exportBorrowOrderExcel(data) {
     if (s === 'approved' && !w) return '待出库';
     if ((s === 'approved' && w) || s === 'completed') return '已出库';
     if (s === 'pending') return '待审批';
-    return '待审批';
+    if (s === 'rejected') return '已拒绝';
+    if (s === 'canceled') return '已取消';
+    return '未知状态';
   };
   const outboundTime = order.outbound_confirm_time || order.update_time || null;
 

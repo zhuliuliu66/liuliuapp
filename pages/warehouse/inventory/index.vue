@@ -23,6 +23,13 @@
           <text class="warehouse-filter-arrow">▼</text>
         </view>
       </view>
+      <button
+        class="refresh-btn-inline filter-refresh-btn"
+        @click.stop="refreshData"
+        :disabled="loading"
+      >
+        {{ loading ? '刷新中..' : '刷新' }}
+      </button>
     </view>
     <view class="summary-row">
       <text class="summary-text">当前公司：{{ activeCompany }}，当前仓库：{{ activeWarehouse }}，{{ paginationInfo }}</text>
@@ -70,10 +77,10 @@
           <text class="warehouse-filter-title">选择仓库</text>
         </view>
         <scroll-view class="warehouse-filter-list" scroll-y="true">
-          <label v-for="w in warehouseFilterOptions" :key="w" class="warehouse-filter-item">
+          <view v-for="w in warehouseFilterOptions" :key="w" class="warehouse-filter-item">
             <checkbox :value="w" :checked="tempSelectedWarehouses.includes(w)" @click.stop="toggleTempWarehouse(w)" />
             <text class="warehouse-filter-item-label">{{ w }}</text>
-          </label>
+          </view>
         </scroll-view>
         <view class="warehouse-filter-actions">
           <button class="filter-btn-cancel" @click="cancelWarehouseFilter">取消</button>
@@ -84,49 +91,29 @@
 
 		<!-- 分页组件 -->
 		<view class="pagination-container">
-			<!-- 第一行：每页显示数量选择和刷新按钮 -->
-			<view style="text-align: center; padding: 10px 0;">
-				<text style="display: inline-block; margin-right: 8px;">每页显示：</text>
-				<picker :value="pageSize" @change="onPageSizeChange" :range="[10, 30, 50, 100]" style="display: inline-block;">
-					<view class="picker-text">{{ pageSize }} 条</view>
-				</picker>
-				<button 
-					class="refresh-btn-inline" 
-					@click="refreshData"
-					:disabled="loading"
-					style="display: inline-block; margin-left: 10px;">
-					{{ loading ? '刷新中..' : '刷新' }}
-				</button>
-			</view>
-			
-			<!-- 第二行：页码按钮 -->
-			<view class="pagination-center">
-				<button 
-					v-for="page in getPageNumbers()" 
-					:key="page"
-					class="page-number-btn"
-					:class="{ active: page === currentPage }"
-					@click="goToPage(page)">
-					{{ page }}
-				</button>
-			</view>
-			
-			<!-- 第三行：翻页按钮 -->
-			<view class="pagination-center">
-				<button 
-					class="page-btn" 
-					:class="{ disabled: currentPage === 1 }" 
-					@click="prevPage"
-					:disabled="currentPage === 1">
-					上一页				</button>
-				
-				<button 
-					class="page-btn" 
-					:class="{ disabled: currentPage === totalPages }" 
-					@click="nextPage"
-					:disabled="currentPage === totalPages">
-					下一页				</button>
-			</view>
+      <!-- 底部分页，与 /pages/project/index 风格一致 -->
+      <view
+        class="pager"
+        v-if="totalPages > 0"
+      >
+        <button
+          class="pager-btn"
+          :disabled="currentPage <= 1"
+          @click="prevPage"
+        >
+          上一页
+        </button>
+        <text class="pager-info">
+          第 {{ currentPage }} / {{ totalPages }} 页
+        </text>
+        <button
+          class="pager-btn"
+          :disabled="currentPage >= totalPages"
+          @click="nextPage"
+        >
+          下一页
+        </button>
+      </view>
 		</view>
     <bottom-nav />
   </view>
@@ -267,7 +254,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				this.error = null;
 				
 				try {
-					const params = { action: 'list', page: this.currentPage, pageSize: this.pageSize };
+					const params = { action: 'list', page: this.currentPage, pageSize: this.pageSize, role: this.role };
           if (this.activeCompany && this.activeCompany !== '全部公司') { params.company = this.activeCompany; }
           const dept = typeof this.department === 'string' ? this.department.trim() : '';
           const isDev = this.toLower(this.role) === 'developer';
@@ -453,25 +440,6 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					this.loadInventoryData();
 				}
 			},
-			// 改变每页显示数量
-			changePageSize(size) {
-				this.pageSize = size;
-				this.currentPage = 1; // 重置到第一页
-				this.loadInventoryData();
-			},
-			// 每页显示数量选择器事件
-      onPageSizeChange(e) {
-        const sizes = [10, 30, 50, 100];
-        let raw = 0;
-        if (e != null && e.detail != null) {
-          raw = e.detail.value;
-        }
-        let idx = typeof raw === 'number' ? raw : Number(raw);
-        if (idx < 0 || idx >= sizes.length) {
-          idx = 0;
-        }
-        this.changePageSize(sizes[idx]);
-      },
 			// 获取显示的页码数组
 			getPageNumbers() {
 				const pages = [];
@@ -528,7 +496,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	/* 页面标题 */
 	.header {
 		text-align: center;
-		margin-bottom: 10px;
+		margin-bottom: 24px;
 	}
 
   .filter-row { display:flex; flex-direction: row; align-items:center; justify-content:center; margin-bottom:12px; flex-wrap: wrap; }
@@ -537,6 +505,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
   .company-select-row { display:flex; flex-direction: row; align-items:center; white-space: nowrap; flex-shrink:0; }
   .company-select-row .label, .company-select-row .picker-text { margin-right: 6px; }
   .warehouse-select-row { display:flex; flex-direction: row; align-items:center; white-space: nowrap; flex-shrink:0; margin-left: 12px; }
+  .filter-refresh-btn { margin-left: 10px; }
  
   .label { color:#333; font-size:11.2px; }
   .picker-text { padding:6px 12px; border:1px solid #dee2e6; border-radius:16px; background:#fff; color:#333; font-size:11.2px; }
@@ -567,15 +536,15 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	}
 
 	.page-title {
-		font-size: 20px;
+		font-size: 28px;
 		color: #333333;
 		font-weight: 700;
-		margin-bottom: 5px;
+		margin-bottom: 25px;
 		text-align: center
 	}
 
 	.title-underline {
-		width: 90px;
+		width: 120px;
 		height: 3px;
 		background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
 		margin: 0 auto;
@@ -589,8 +558,8 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	.inventory-table-container {
 		background: #ffffff;
 		border-radius: 8px;
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-		border: 1px solid #e9ecef;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+		border: 1px solid #dee2e6;
 		margin-bottom: 2px;
 		height: 540px;
 		position: relative;
@@ -604,11 +573,12 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		width: 100%;
 		height: 100%;
 		position: relative;
+		max-height: 100%;
 	}
 
 	.table-content {
-		width: 549px;
-		min-width: 549px;
+		width: 100%;
+		min-width: 633px;
 		height: auto;
 		position: relative;
 	}
@@ -621,19 +591,21 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		flex-direction: row;
 		flex-wrap: nowrap;
 		background: #f8f9fa;
+		border-top: 1px solid #dee2e6;
 		border-bottom: 2px solid #dee2e6;
 		position: absolute;
 		top: 0;
 		z-index: 10;
-		width: 549px;
+		width: 100%;
 	}
 
 	.header-cell {
-		padding: 10px 6px;
+		padding: 5px 6px;
 		text-align: center;
 		font-weight: 700;
 		color: #495057;
 		border-right: 1px solid #dee2e6;
+    border-bottom: 1px solid #dee2e6;
 		background: #f8f9fa;
 		font-size: 12px;
 		box-sizing: border-box;
@@ -641,7 +613,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		align-items: center;
 		justify-content: center;
 		line-height: 1.2;
-		min-height: 36px;
+		min-height: 18px;
 	}
 
  
@@ -652,32 +624,32 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		display: flex;
 		flex-direction: row;
 		flex-wrap: nowrap;
-		border-bottom: 1px solid #dee2e6;
-		width: 549px;
-		min-width: 549px;
+		border-bottom: none;
+		width: 100%;
+		min-width: 633px;
 		position: relative;
 		margin-left: 0;
 		margin-right: 0;
 	}
 	
-	/* 为表格行创建549px宽度背景容器 */
+	/* 为表格行创建整行宽度背景容器 */
 	.table-row::before {
 		content: '';
 		position: absolute;
 		top: 0;
 		left: 0;
-		width: 549px;
+		width: 100%;
 		height: 100%;
 		z-index: -1;
 	}
 	
 	/* 为表格行添加明暗交替效果 */
 	.table-row:nth-child(odd)::before {
-		background-color: #fafafa;
+		background-color: #ffffff;
 	}
 	
 	.table-row:nth-child(even)::before {
-		background-color: #e9ecef;
+		background-color: #f2f2f2;
 	}
 	
 	/* 鼠标悬停时的效果 */
@@ -688,7 +660,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	/* 确保表格内容容器可以显示溢出的背景色 */
 	.table-content {
 		overflow-x: visible !important;
-		overflow-y: hidden;
+		overflow-y: visible;
 		position: relative;
 		z-index: 1;
 	}
@@ -698,10 +670,11 @@ import BottomNav from '../../../components/bottom-nav.vue'
 
 	/* 表格单元格样式 */
 	.table-cell {
-		padding: 10px 6px;
+		padding: 7.5px 6px;
 		text-align: center;
 		color: #495057;
 		border-right: 1px solid #dee2e6;
+    border-bottom: 1px solid #dee2e6;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -713,6 +686,12 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	.table-cell:last-child {
 		border-right: 1px solid #dee2e6;
 	}
+
+  /* 为首列单元格添加左侧边框，形成完整外侧框线 */
+  .header-cell:first-child,
+  .table-row .table-cell:first-child {
+    border-left: 1px solid #dee2e6;
+  }
 	.table-body { padding-top: 38px; }
 
  
@@ -741,24 +720,13 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		border-radius: 8px;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 		border: 1px solid #e9ecef;
-		padding: 15px;
-		margin-top: 2px;
-		margin-bottom: 80px;
+		padding: 8px 10px;
+		margin-top: 4px;
+		margin-bottom: 60px;
 		width: 100%;
 		box-sizing: border-box;
 		text-align: center;
 	}
-
-	.pagination-center {
-		display: flex;
-		justify-content: center;
-		align-items: center;
-		margin-bottom: 10px;
-		width: 100%;
-		gap: 8px;
-	}
-	
-	/* 清理不再需要的第一行样式 */
 
 	.label {
 		color: #495057;
@@ -783,47 +751,38 @@ import BottomNav from '../../../components/bottom-nav.vue'
 
 
  
+  .pager {
+    margin-top: 12px;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
 
-	.page-btn {
-		padding: 8px 16px;
-		border: 1px solid #dee2e6;
-		border-radius: 4px;
-		background: #ffffff;
-		color: #495057;
-		font-size: 6.4px;
-	}
+  .pager-btn {
+    min-width: 80px;
+    height: 30px;
+    line-height: 30px;
+    margin: 0 8px;
+    padding: 0 12px;
+    border-radius: 4px;
+    border: 1px solid #4e73df;
+    background-color: #4e73df;
+    color: #ffffff;
+    font-size: 14px;
+  }
 
+  .pager-btn[disabled] {
+    border-color: #cccccc;
+    background-color: #eaeaea;
+    color: #999999;
+  }
 
-	.page-btn.disabled {
-		background: #f8f9fa;
-		color: #6c757d;
-		border-color: #dee2e6;
-	}
-
-
-
-
-	.page-number-btn {
-		width: 30px;
-		height: 30px;
-		border: 2px solid #dee2e6;
-		border-radius: 4px;
-		background: #ffffff;
-		color: #495057;
-		font-size: 11.2px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-
-	.page-number-btn.active {
-		background-color: #007bff;
-		color: white;
-		border-color: #007bff;
-	}
-
-	
+  .pager-info {
+    font-size: 14px;
+    color: #333333;
+  }
 
 	/* 内联刷新按钮样式 */
 	.refresh-btn-inline {
@@ -842,6 +801,11 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		line-height: 1.4;
 		vertical-align: top;
 		box-sizing: border-box;
+	}
+
+	body .inventory-table-container {
+		height: calc(100vh - 255px);
+		min-height: 540px;
 	}
 
 /* 添加点击效果 */

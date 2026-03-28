@@ -1,0 +1,11 @@
+unpackage/
+node_modules/
+.DS_Store
+Thumbs.db
+*.apk
+*.wgt
+*.keystore
+*.cer
+*.p12
+*.jks
+*.zip

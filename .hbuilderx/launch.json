@@ -2,7 +2,10 @@
     "version" : "1.0",
     "configurations" : [
         {
-            "playground" : "standard",
+            "customPlaygroundType" : "local",
+            "localRepoPath" : "C:/Users/1/Documents/HBuilderProjects/LIULIU-APP/unpackage/debug",
+            "packageName" : "uni.UNIB239D18",
+            "playground" : "custom",
             "type" : "uni-app:app-android"
         },
         {
@@ -13,7 +16,10 @@
                 "launchtype" : "local"
             },
             "h5" : {
-                "launchtype" : "local"
+                "launchtype" : "remote"
+            },
+            "mp-weixin" : {
+                "launchtype" : "remote"
             },
             "provider" : "aliyun",
             "type" : "uniCloud"

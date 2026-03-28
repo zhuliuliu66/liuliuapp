@@ -34,6 +34,24 @@ export default {
           const rawUser = res.result.data
           const u = rawUser != null ? rawUser : {}
           uni.setStorageSync('current_user', u)
+          try {
+            const cidRaw = uni.getStorageSync('push_client_id')
+            const cid = cidRaw != null ? `${cidRaw}`.trim() : ''
+            const uname = u && u.username != null ? `${u.username}`.trim() : ''
+            if (cid && uname && typeof uniCloud !== 'undefined' && uniCloud && typeof uniCloud.callFunction === 'function') {
+              uniCloud.callFunction({
+                name: 'users',
+                data: {
+                  action: 'updatePushClientId',
+                  data: {
+                    username: uname,
+                    pushClientId: cid,
+                    platform: 'android'
+                  }
+                }
+              })
+            }
+          } catch (e2) {}
           uni.showToast({
             title: '登录成功',
             icon: 'success',
@@ -56,7 +74,7 @@ export default {
       }
     },
     toRegister() {
-      uni.navigateTo({ url: '/pages/account/register' })
+      uni.showToast({ title: '当前不支持注册功能', icon: 'none' })
     }
   }
 }

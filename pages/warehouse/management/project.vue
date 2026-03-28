@@ -23,8 +23,8 @@
 					<button class="edit-btn btn" @click="toggleEditMode" v-if="!isEditMode">
 						编辑
 					</button>
-					<button class="import-btn btn" @click="importWorkOrders" v-if="!isEditMode">
-						导入
+					<button class="export-btn btn" @click="exportCurrentList" v-if="!isEditMode">
+						导出
 					</button>
 					<template v-if="isEditMode">
 						<button class="select-all-btn btn" @click="toggleSelectAll">
@@ -46,15 +46,18 @@
 			<!-- 表格容器 -->
 			<scroll-view class="table-container" :class="{ 'editing-mode': isEditMode }" scroll-x="true">
 				<!-- 表格头部 -->
-				<view class="table-header">
-					<view class="header-cell col-select" v-if="isEditMode">
-						<checkbox @change="selectAll" :checked="allSelected"></checkbox>
+					<view class="table-header">
+						<view class="header-cell col-select" v-if="isEditMode">
+							<checkbox @change="selectAll" :checked="allSelected"></checkbox>
+						</view>
+						<view class="header-cell col-index">序号</view>
+						<view class="header-cell col-project">工程名称</view>
+						<view class="header-cell col-creator">修改人</view>
+						<view class="header-cell col-status">完工状态</view>
+						<view class="header-cell col-worker">施工人员</view>
+						<view class="header-cell col-create-time">修改时间</view>
+						<view class="header-cell col-import">查看详情</view>
 					</view>
-					<view class="header-cell col-index">序号</view>
-					<view class="header-cell col-project">工程名称</view>
-					<view class="header-cell col-creator">修改人</view>
-					<view class="header-cell col-create-time">修改时间</view>
-				</view>
 				
 				<!-- 表格内容 -->
 				<scroll-view class="table-content" scroll-y="true">
@@ -72,8 +75,23 @@
 						<view class="table-cell col-creator">
 							<text>{{ project.modifier && project.modifier.length > 0 ? project.modifier : '--' }}</text>
 						</view>
+						<view class="table-cell col-status">
+							<text :class="project.isCompleted ? 'status-completed' : 'status-pending'">
+								{{ project.isCompleted ? '已完工' : '未完工' }}
+							</text>
+						</view>
+						<view class="table-cell col-worker">
+							<text>
+								{{ project.isCompleted ? (project.workerName || project.workerUsername || '') : '' }}
+							</text>
+						</view>
 						<view class="table-cell col-create-time">
 							<text class="create-time">{{ project.modifyTime }}</text>
+						</view>
+						<view class="table-cell col-import">
+							<button class="btn-detail" @click="viewDetails(project)">
+								查看详情
+							</button>
 						</view>
 					</view>
 					
@@ -125,6 +143,31 @@
 						<view class="project-stats">
 							<text class="stats-text">物料种类：{{ selectedProject && selectedProject.totalMaterials }} 种</text>
 							<text class="stats-text">修改时间：{{ selectedProject && selectedProject.modifyTime }}</text>
+						</view>
+						<view v-if="!isDetailModalInEditMode" class="project-warehouse-row">
+							<text class="stats-text">仓库：{{ selectedProject && selectedProject.warehouse ? selectedProject.warehouse : '--' }}</text>
+						</view>
+						<view v-else class="project-warehouse-select">
+							<text class="project-label">仓库</text>
+							<view class="warehouse-picker-wrapper">
+								<view class="warehouse-picker-display" @click="openWarehouseSelector">
+									{{ selectedWarehouse && selectedWarehouse.length > 0 ? getWarehouseLabel(selectedWarehouse) : '请选择仓库' }}
+								</view>
+								<view v-if="showWarehouseSelector" class="warehouse-options">
+									<scroll-view scroll-y="true" class="warehouse-options-scroll">
+										<view
+											class="warehouse-option-item"
+											v-for="(option, index) in warehouseOptions"
+											:key="option && option.value ? option.value : index"
+											@click="selectWarehouseOption(option, index)"
+										>
+											<text class="warehouse-option-text">
+												{{ option && option.label ? option.label : (option && option.value ? option.value : '') }}
+											</text>
+										</view>
+									</scroll-view>
+								</view>
+							</view>
 						</view>
 					</view>
 
@@ -238,6 +281,78 @@
 			</view>
 		</view>
 		
+		<!-- 导入预览弹窗 -->
+		<view
+			class="modal-overlay"
+			v-if="showImportPreviewModal"
+			@click="cancelImportPreview"
+			@touchmove.stop
+		>
+			<view class="modal-content import-preview-modal" @click.stop>
+				<view class="modal-header">
+					<text class="modal-title">物料导入数据情况</text>
+				</view>
+				<view class="modal-body">
+					<view class="import-preview-title">
+						<text>工程：{{ importPreviewProjectName || '--' }}</text>
+					</view>
+					<scroll-view class="import-preview-table" scroll-y="true">
+						<view class="import-preview-header">
+							<text class="import-col index">序号</text>
+							<text class="import-col name">物料名称</text>
+							<text class="import-col spec">规格型号</text>
+							<text class="import-col unit">单位</text>
+							<text class="import-col old">原有数量</text>
+							<text class="import-col now">导入后数量</text>
+							<text class="import-col remark">备注</text>
+							<text class="import-col delete">删除</text>
+						</view>
+						<view
+							class="import-preview-row"
+							v-for="(row, idx) in importPreviewRows"
+							:key="idx"
+						>
+							<text class="import-col index">{{ idx + 1 }}</text>
+							<text class="import-col name">{{ row.materialName }}</text>
+							<text class="import-col spec">{{ row.specification }}</text>
+							<text class="import-col unit">{{ row.unit }}</text>
+							<text class="import-col old">{{ row.oldQuantity > 0 ? row.oldQuantity : '无' }}</text>
+							<text class="import-col now">{{ row.newQuantity }}</text>
+							<text
+								class="import-col remark"
+								:class="{
+									'import-remark-new': row.remarkType === 'new',
+									'import-remark-cover': row.remarkType === 'cover',
+									'import-remark-keep': row.remarkType === 'keep'
+								}"
+							>
+								{{
+									row.remarkType === 'new'
+										? '新增数据'
+										: (row.remarkType === 'keep'
+											? '保持原有数据'
+											: '覆盖原有数据')
+								}}
+							</text>
+							<text
+								class="import-col delete delete-link"
+								@click.stop="removeImportPreviewRow(idx)"
+							>
+								删除
+							</text>
+						</view>
+						<view v-if="!importPreviewRows || !importPreviewRows.length" class="empty-state">
+							<text class="empty-text">没有变化的数据</text>
+						</view>
+					</scroll-view>
+				</view>
+				<view class="modal-footer import-preview-footer">
+					<button class="btn btn-cancel" @click="cancelImportPreview">取消</button>
+					<button class="btn btn-save" @click="confirmImportPreview">确认导入</button>
+				</view>
+			</view>
+		</view>
+		
 		<!-- 编辑弹窗 -->
 		<view class="modal" v-if="showEditModal" @click="closeEditModal">
 			<view class="modal-content" @click.stop>
@@ -312,31 +427,60 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				expandedProjects: [],
 				currentUser: {},
 				currentPage: 1,
-				pageSize: 20,
-				projects: []
+				pageSize: 15,
+				projects: [],
+				projectMetaList: [],
+				warehouseOptions: [],
+				warehouseSelectedIndex: -1,
+				selectedWarehouse: '',
+				showWarehouseSelector: false,
+				showImportPreviewModal: false,
+				importPreviewProjectName: '',
+				importPreviewRows: [],
+				pendingImportData: null
 			}
 		},
 		computed: {
-			// 按工程名称聚合的项目列表
 			groupedProjects() {
 				const grouped = {}
+				const metaList = Array.isArray(this.projectMetaList) ? this.projectMetaList : []
+				const metaMap = {}
+				metaList.forEach(item => {
+					if (!item || !item.projectName) {
+						return
+					}
+					const name = String(item.projectName)
+					if (!name) {
+						return
+					}
+					if (!metaMap[name]) {
+						metaMap[name] = item
+					}
+				})
 				this.projects.forEach(project => {
 					const projectName = project.projectName
+					if (!projectName) {
+						return
+					}
 					if (!grouped[projectName]) {
 						const today = new Date().toISOString().split('T')[0]
-							const company = project.company && project.company !== '' ? project.company : ''
-							const worker = project.worker && project.worker !== '' ? project.worker : ''
-							const workerName = project.workerName && project.workerName !== '' ? project.workerName : ''
-							const workerUsername = project.workerUsername && project.workerUsername !== '' ? project.workerUsername : ''
+						const company = project.company && project.company !== '' ? project.company : ''
+						const worker = project.worker && project.worker !== '' ? project.worker : ''
+						const workerName = project.workerName && project.workerName !== '' ? project.workerName : ''
+						const workerUsername = project.workerUsername && project.workerUsername !== '' ? project.workerUsername : ''
+						const warehouse = project.warehouse && project.warehouse !== '' ? project.warehouse : ''
 						const createTime = project.createTime && project.createTime !== '' ? project.createTime : today
 						const modifyTime = project.modifyTime && project.modifyTime !== '' ? project.modifyTime : today
 						const modifier = project.modifier && project.modifier !== '' ? project.modifier : ''
+						const meta = metaMap[projectName] || {}
 						grouped[projectName] = {
 							projectName: projectName,
-								company: company,
-								worker: worker,
-								workerName: workerName,
-								workerUsername: workerUsername,
+							projectId: meta.projectId || '',
+							company: company,
+							worker: worker,
+							workerName: workerName,
+							workerUsername: workerUsername,
+							warehouse: warehouse,
 							materials: [],
 							totalMaterials: 0,
 							createTime: createTime,
@@ -354,19 +498,64 @@ import BottomNav from '../../../components/bottom-nav.vue'
 						quantity: project.quantity,
 						completedQuantity: project.completedQuantity != null ? project.completedQuantity : 0
 					}
-						if (project.workerName && project.workerName !== '') {
-							group.workerName = project.workerName
+					if (project.workerName && project.workerName !== '') {
+						group.workerName = project.workerName
+					}
+					if (project.workerUsername && project.workerUsername !== '') {
+						group.workerUsername = project.workerUsername
+					}
+					if (project.worker && project.worker !== '') {
+						group.worker = project.worker
+					}
+					if (project.warehouse && project.warehouse !== '') {
+						if (!group.warehouse || group.warehouse === '') {
+							group.warehouse = project.warehouse
 						}
-						if (project.workerUsername && project.workerUsername !== '') {
-							group.workerUsername = project.workerUsername
-						}
-						if (project.worker && project.worker !== '') {
-							group.worker = project.worker
-						}
+					}
 					group.materials.push(material)
 					group.totalMaterials = group.materials.length
 				})
-				return Object.values(grouped)
+				metaList.forEach(item => {
+					if (!item || !item.projectName) {
+						return
+					}
+					const name = String(item.projectName)
+					if (!name || grouped[name]) {
+						return
+					}
+					const createTime = item.latestCreateTime ? String(item.latestCreateTime) : ''
+					const modifyTime = item.latestCreateTime ? String(item.latestCreateTime) : ''
+					grouped[name] = {
+						projectName: name,
+						projectId: item.projectId || '',
+						company: '',
+						worker: '',
+						workerName: '',
+						workerUsername: '',
+						warehouse: '',
+						materials: [],
+						totalMaterials: 0,
+						createTime: createTime,
+						modifyTime: modifyTime,
+						modifier: ''
+					}
+				})
+				const result = Object.values(grouped).map(group => {
+					const hasCompleted = Array.isArray(group.materials)
+						? group.materials.some(m => {
+								const val = m && m.completedQuantity != null ? Number(m.completedQuantity) : 0
+								return !isNaN(val) && val > 0
+						  })
+						: false
+					return Object.assign({}, group, {
+						isCompleted: hasCompleted
+					})
+				})
+				return result.sort((a, b) => {
+					const aTime = a && a.createTime ? new Date(a.createTime).getTime() : 0
+					const bTime = b && b.createTime ? new Date(b.createTime).getTime() : 0
+					return bTime - aTime
+				})
 			},
 			
 			filteredProjects() {
@@ -449,9 +638,90 @@ import BottomNav from '../../../components/bottom-nav.vue'
 			} else {
 				this.currentUser = {}
 			}
+			this.pageSize = 25
 			this.loadProjectMaterialsFromCloud()
+			this.loadProjectMetaFromCloud()
+		},
+		onShow() {
+			this.loadProjectMaterialsFromCloud()
+			this.loadProjectMetaFromCloud()
 		},
 		methods: {
+			async exportCurrentList() {
+				try {
+					const list = Array.isArray(this.filteredProjects) ? this.filteredProjects : []
+					if (!list.length) {
+						uni.showToast({
+							title: '当前列表没有数据可导出',
+							icon: 'none'
+						})
+						return
+					}
+					const headers = ['序号', '工程名称', '修改人', '完工状态', '施工人员', '修改时间']
+					const rows = list.map((project, idx) => {
+						const modifier = project && project.modifier ? String(project.modifier) : ''
+						const status = project && project.isCompleted ? '已完工' : '未完工'
+						const worker =
+							project && project.workerName
+								? String(project.workerName)
+								: project && project.workerUsername
+									? String(project.workerUsername)
+									: ''
+						const modifyTime = project && project.modifyTime ? String(project.modifyTime) : ''
+						return [
+							String(idx + 1),
+							project && project.projectName ? String(project.projectName) : '',
+							modifier,
+							status,
+							worker,
+							modifyTime
+						]
+					})
+					const esc = (val) => {
+						const s = val != null ? String(val) : ''
+						if (s.includes('"') || s.includes(',') || s.includes('\n')) {
+							return `"${s.replace(/"/g, '""')}"`
+						}
+						return s
+					}
+					const csvLines = []
+					csvLines.push(headers.map(esc).join(','))
+					rows.forEach(row => {
+						csvLines.push(row.map(esc).join(','))
+					})
+					const csvContent = '\ufeff' + csvLines.join('\n')
+					// #ifdef H5
+					const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+					const url = window.URL.createObjectURL(blob)
+					const link = document.createElement('a')
+					const now = new Date()
+					const y = now.getFullYear()
+					const m = String(now.getMonth() + 1).padStart(2, '0')
+					const d = String(now.getDate()).padStart(2, '0')
+					const hh = String(now.getHours()).padStart(2, '0')
+					const mm = String(now.getMinutes()).padStart(2, '0')
+					const ss = String(now.getSeconds()).padStart(2, '0')
+					link.href = url
+					link.download = `物料库工程明细表_${y}${m}${d}${hh}${mm}${ss}.csv`
+					document.body.appendChild(link)
+					link.click()
+					document.body.removeChild(link)
+					window.URL.revokeObjectURL(url)
+					// #endif
+					// #ifndef H5
+					uni.showToast({
+						title: '请在H5端使用导出功能',
+						icon: 'none'
+					})
+					// #endif
+				} catch (e) {
+					console.error('导出当前列表失败', e)
+					uni.showToast({
+						title: '导出失败，请稍后重试',
+						icon: 'none'
+					})
+				}
+			},
 			// 工程名称展开/收起控制
 			toggleProjectName(index) {
 				const expandedIndex = this.expandedProjects.indexOf(index)
@@ -542,6 +812,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
 							this.projects = this.projects.filter(project => 
 								!projectsToDelete.includes(project.projectName)
 							)
+							this.projectMetaList = (Array.isArray(this.projectMetaList) ? this.projectMetaList : []).filter(item => {
+								return !projectsToDelete.includes(item.projectName)
+							})
 							
 							this.selectedItems = []
 							this.allSelected = false
@@ -564,6 +837,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				this.editingIndex = this.projects.findIndex(p => p.projectName === this.selectedProject.projectName)
 				this.isDetailModalInEditMode = true
 				this.initWorkerSelection()
+				this.initWarehouseSelection()
 			},
 			
 			// 取消编辑
@@ -586,6 +860,14 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				if (workerName.length === 0 && workerUsername.length === 0) {
 					uni.showToast({
 						title: '请选择施工人员',
+						icon: 'none'
+					})
+					return
+				}
+				const warehouse = this.selectedWarehouse != null ? String(this.selectedWarehouse).trim() : ''
+				if (warehouse.length === 0) {
+					uni.showToast({
+						title: '请选择仓库',
 						icon: 'none'
 					})
 					return
@@ -613,6 +895,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 						modifier,
 						modifyTime: today,
 						company: company || item.company || '',
+						warehouse: warehouse || item.warehouse || '',
 						worker: workerUsername || item.worker || '',
 						workerName: workerName || item.workerName || '',
 						workerUsername: workerUsername || item.workerUsername || '',
@@ -643,6 +926,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
 							this.projects = this.projects.filter(project => 
 								project.projectName !== this.selectedProject.projectName
 							)
+							this.projectMetaList = (Array.isArray(this.projectMetaList) ? this.projectMetaList : []).filter(item => {
+								return item.projectName !== this.selectedProject.projectName
+							})
 							
 							this.showDetailModal = false
 							this.saveData()
@@ -656,6 +942,47 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				this.showDetailModal = false
 				this.selectedProject = {}
 				this.isDetailModalInEditMode = false
+				this.selectedWarehouse = ''
+				this.warehouseSelectedIndex = -1
+			},
+			
+			async initWarehouseSelection() {
+				const current = this.selectedProject || {}
+				const existing = current.warehouse != null ? String(current.warehouse).trim() : ''
+				if (!Array.isArray(this.warehouseOptions) || this.warehouseOptions.length === 0) {
+					await this.loadWarehouseOptions()
+				}
+				const list = Array.isArray(this.warehouseOptions) ? this.warehouseOptions : []
+				if (existing.length > 0) {
+					const idx = list.findIndex(o => o && o.value === existing)
+					this.warehouseSelectedIndex = idx >= 0 ? idx : -1
+					this.selectedWarehouse = existing
+				} else {
+					this.warehouseSelectedIndex = -1
+					this.selectedWarehouse = ''
+				}
+			},
+			
+			async loadWarehouseOptions() {
+				try {
+					const curRaw = uni.getStorageSync('current_user')
+					const current = curRaw != null ? curRaw : {}
+					const company = current && current.company ? String(current.company) : ''
+					const params = company.length > 0 ? { action: 'warehouses', company } : { action: 'warehouses' }
+					const res = await uniCloud.callFunction({ name: 'inventory', data: params })
+					let options = []
+					const rr = res && res.result ? res.result : null
+					if (rr && rr.code === 200 && rr.data && Array.isArray(rr.data.warehouses)) {
+						options = rr.data.warehouses.map(w => {
+							const s = `${w}`
+							return { value: s, label: s }
+						})
+					}
+					this.warehouseOptions = options
+				} catch (e) {
+					console.error('加载仓库列表失败', e)
+					this.warehouseOptions = []
+				}
 			},
 			
 			editProject(project, index) {
@@ -700,15 +1027,15 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				})
 			},
 			
-			importWorkOrders() {
+			chooseImportFile(onFileSelected) {
 				const canPlusChooseFile = typeof plus !== 'undefined' && plus && plus.io && typeof plus.io.chooseFile === 'function'
 				const hasChooseFile = typeof uni !== 'undefined' && typeof uni.chooseFile === 'function'
 				const hasChooseMessageFile = typeof uni !== 'undefined' && typeof uni.chooseMessageFile === 'function'
 				
 				if (canPlusChooseFile) {
 					plus.io.chooseFile({
-						title: '选择工程CSV文件',
-						filetypes: ['csv'],
+						title: '选择工程文件（Excel/CSV）',
+						filetypes: ['xlsx', 'xls', 'csv'],
 						multiple: false
 					}, (res) => {
 						const files = res && res.files ? res.files : []
@@ -720,7 +1047,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
 								path: fileInfo.path,
 								size: fileInfo.size || 0
 							}
-							this.handleFileImport(pseudoFile)
+							if (typeof onFileSelected === 'function') {
+								onFileSelected(pseudoFile)
+							}
 						} else {
 							uni.showToast({
 								title: '未选择文件',
@@ -740,12 +1069,14 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				if (hasChooseFile) {
 					uni.chooseFile({
 						count: 1,
-						extension: ['.csv'],
+						extension: ['.xlsx', '.xls', '.csv'],
 						success: (res) => {
 							const fileList = res && res.tempFiles ? res.tempFiles : []
 							const file = fileList && fileList.length > 0 ? fileList[0] : null
 							if (file) {
-								this.handleFileImport(file)
+								if (typeof onFileSelected === 'function') {
+									onFileSelected(file)
+								}
 							} else {
 								uni.showToast({
 									title: '未选择文件',
@@ -771,11 +1102,22 @@ import BottomNav from '../../../components/bottom-nav.vue'
 						success: (res) => {
 							const fileList = res && res.tempFiles ? res.tempFiles : []
 							const file = fileList && fileList.length > 0 ? fileList[0] : null
-							if (file && file.name && file.name.toLowerCase().endsWith('.csv')) {
-								this.handleFileImport(file)
+							if (file && file.name) {
+								const lower = String(file.name).toLowerCase()
+								const isSupported = lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv')
+								if (isSupported) {
+									if (typeof onFileSelected === 'function') {
+										onFileSelected(file)
+									}
+								} else {
+									uni.showToast({
+										title: '仅支持 Excel(.xlsx, .xls) 或 CSV(.csv) 文件',
+										icon: 'none'
+									})
+								}
 							} else {
 								uni.showToast({
-									title: '请选择 CSV 文件',
+									title: '未选择文件',
 									icon: 'none'
 								})
 							}
@@ -794,13 +1136,13 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				if (typeof document !== 'undefined') {
 					const input = document.createElement('input')
 					input.type = 'file'
-					input.accept = '.csv'
+					input.accept = '.xlsx,.xls,.csv'
 					input.style.display = 'none'
 					
 					input.onchange = (event) => {
 						const file = event.target.files[0]
-						if (file) {
-							this.handleFileImport(file)
+						if (file && typeof onFileSelected === 'function') {
+							onFileSelected(file)
 						}
 					}
 					
@@ -814,6 +1156,99 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					title: '当前环境不支持文件导入，请在支持文件选择的终端（如PC浏览器）导入',
 					icon: 'none'
 				})
+			},
+			
+			importWorkOrders() {
+				this.chooseImportFile((file) => {
+					if (!file) return
+					this.handleFileImport(file)
+				})
+			},
+			
+			importMaterialsForProject(project) {
+				if (!project || !project.projectName) {
+					uni.showToast({
+						title: '工程信息有误',
+						icon: 'none'
+					})
+					return
+				}
+				this.chooseImportFile((file) => {
+					if (!file) return
+					this.handleFileImportForProject(project, file)
+				})
+			},
+
+			removeImportPreviewRow(index) {
+				const list = Array.isArray(this.importPreviewRows) ? this.importPreviewRows : []
+				if (index < 0 || index >= list.length) return
+				this.importPreviewRows.splice(index, 1)
+			},
+
+			cancelImportPreview() {
+				this.showImportPreviewModal = false
+				this.importPreviewProjectName = ''
+				this.importPreviewRows = []
+				this.pendingImportData = null
+			},
+
+			async confirmImportPreview() {
+				const payload = this.pendingImportData
+				if (!payload || payload.type !== 'project') {
+					this.cancelImportPreview()
+					return
+				}
+				const name = payload.projectName
+				const rows = Array.isArray(this.importPreviewRows) ? this.importPreviewRows : []
+				const meta = payload.meta || {}
+				if (!name || rows.length === 0) {
+					this.cancelImportPreview()
+					return
+				}
+				const currentList = Array.isArray(this.projects) ? this.projects : []
+				const others = currentList.filter(row => row && row.projectName !== name)
+				const today = new Date().toISOString().split('T')[0]
+				const modifier = meta.modifier || (this.currentUser && this.currentUser.username ? this.currentUser.username : '')
+				const company = meta.company || (this.currentUser && this.currentUser.company ? String(this.currentUser.company) : '')
+				const warehouse = meta.warehouse || ''
+				const worker = meta.worker || ''
+				const workerName = meta.workerName || ''
+				const workerUsername = meta.workerUsername || ''
+				const createTime = meta.createTime || today
+				const newRows = rows.map(item => ({
+					projectName: name,
+					materialCode: item.materialCode,
+					materialName: item.materialName,
+					specification: item.specification,
+					unit: item.unit,
+					quantity: item.newQuantity,
+					completedQuantity: 0,
+					modifier,
+					company,
+					warehouse,
+					worker,
+					workerName,
+					workerUsername,
+					createTime,
+					modifyTime: today
+				}))
+				this.projects = others.concat(newRows)
+				this.saveData()
+				this.cancelImportPreview()
+				try {
+					await this.saveImportedDataToCloud(newRows)
+					uni.showToast({
+						title: `工程“${name}”导入${newRows.length}条物料`,
+						icon: 'success',
+						duration: 3000
+					})
+				} catch (e) {
+					uni.showToast({
+						title: '云端保存失败，但本地已更新',
+						icon: 'none',
+						duration: 3000
+					})
+				}
 			},
 			
 			// 处理文件导入
@@ -865,15 +1300,30 @@ import BottomNav from '../../../components/bottom-nav.vue'
 							return
 						}
 					} else if (fileExtension === 'xlsx' || fileExtension === 'xls') {
-						uni.showToast({
-							title: '暂不支持 Excel 文件，请导出为 CSV 格式后重试',
-							icon: 'none',
-							duration: 3000
-						})
-						return
+						try {
+							importedData = await this.parseExcelFile(file)
+							if (importedData && importedData.length > 0) {
+								const checkResult = await this.checkImportDuplicate(importedData)
+								if (checkResult === 'block') {
+									return
+								}
+								if (checkResult === 'cancel') {
+									return
+								}
+							}
+						} catch (e) {
+							console.error('Excel解析失败:', e)
+							const msg = e && e.message ? String(e.message) : 'Excel 文件解析失败，请检查文件格式'
+							uni.showToast({
+								title: msg,
+								icon: 'none',
+								duration: 3000
+							})
+							return
+						}
 					} else {
 						uni.showToast({
-							title: '不支持的文件格式，请选择CSV文件',
+							title: '仅支持 Excel(.xlsx, .xls) 或 CSV(.csv) 文件',
 							icon: 'none',
 							duration: 3000
 						})
@@ -927,6 +1377,170 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				}
 			},
 
+			async handleFileImportForProject(project, file) {
+				const name = project && project.projectName ? String(project.projectName).trim() : ''
+				if (!name) {
+					uni.showToast({
+						title: '工程名称为空，无法导入',
+						icon: 'none'
+					})
+					return
+				}
+				uni.showLoading({
+					title: '正在导入物料...'
+				})
+				try {
+					if (file.size > 5 * 1024 * 1024) {
+						uni.showToast({
+							title: '文件过大，请选择小于 5MB 的文件',
+							icon: 'none'
+						})
+						return
+					}
+					const fileExtension = file.name.split('.').pop().toLowerCase()
+					let importedData = []
+					if (fileExtension === 'csv') {
+						importedData = await this.parseCSVFile(file)
+					} else if (fileExtension === 'xlsx' || fileExtension === 'xls') {
+						importedData = await this.parseExcelFile(file)
+					} else {
+						uni.showToast({
+							title: '仅支持 Excel(.xlsx, .xls) 或 CSV(.csv) 文件',
+							icon: 'none',
+							duration: 3000
+						})
+						return
+					}
+					if (!Array.isArray(importedData) || importedData.length === 0) {
+						uni.showToast({
+							title: '文件中没有有效数据，请检查格式',
+							icon: 'none',
+							duration: 3000
+						})
+						return
+					}
+					const normalized = importedData
+						.map(item => {
+							const materialCode = item && item.materialCode != null ? String(item.materialCode).trim() : ''
+							const materialName = item && item.materialName != null ? String(item.materialName).trim() : ''
+							const specification = item && item.specification != null ? String(item.specification).trim() : ''
+							const unit = item && item.unit != null ? String(item.unit).trim() : ''
+							const rawQty = item && item.quantity != null ? item.quantity : item && item.design_quantity != null ? item.design_quantity : 0
+							const num = rawQty != null && rawQty !== '' ? Number(rawQty) : 0
+							const quantity = isNaN(num) ? 0 : num
+							return {
+								projectName: name,
+								materialCode,
+								materialName,
+								specification,
+								unit,
+								quantity
+							}
+						})
+						.filter(item => item.materialCode && item.materialName)
+					if (normalized.length === 0) {
+						uni.showToast({
+							title: '文件中没有有效的物料数据',
+							icon: 'none',
+							duration: 3000
+						})
+						return
+					}
+					const currentList = Array.isArray(this.projects) ? this.projects : []
+					const existingRows = currentList.filter(row => row && row.projectName === name)
+					const base = project || {}
+					const today = new Date().toISOString().split('T')[0]
+					const company = base.company || (this.currentUser && this.currentUser.company ? String(this.currentUser.company) : '')
+					const warehouse = base.warehouse || ''
+					const workerName = base.workerName || ''
+					const workerUsername = base.workerUsername || ''
+					const worker = base.worker || workerUsername
+					const modifier = this.currentUser && this.currentUser.username ? this.currentUser.username : (base.modifier || '')
+					const createTime = base.createTime || today
+					const existingMap = {}
+					existingRows.forEach(row => {
+						if (!row) return
+						const key = [
+							row.materialCode != null ? String(row.materialCode).trim() : '',
+							row.materialName != null ? String(row.materialName).trim() : '',
+							row.specification != null ? String(row.specification).trim() : '',
+							row.unit != null ? String(row.unit).trim() : ''
+						].join('|')
+						if (!key) return
+						const qtyRaw = row.quantity != null ? row.quantity : 0
+						const qty = !isNaN(Number(qtyRaw)) ? Number(qtyRaw) : 0
+						existingMap[key] = (existingMap[key] || 0) + qty
+					})
+					const importMap = {}
+					normalized.forEach(item => {
+						const key = [
+							item.materialCode,
+							item.materialName,
+							item.specification,
+							item.unit
+						].join('|')
+						if (!key) return
+						importMap[key] = (importMap[key] || 0) + (item.quantity || 0)
+					})
+					const allKeys = {}
+					Object.keys(existingMap).forEach(k => { allKeys[k] = true })
+					Object.keys(importMap).forEach(k => { allKeys[k] = true })
+					const previewRows = []
+					Object.keys(allKeys).forEach(key => {
+						const parts = key.split('|')
+						const materialCode = parts[0] || ''
+						const materialName = parts[1] || ''
+						const specification = parts[2] || ''
+						const unit = parts[3] || ''
+						const oldQuantity = existingMap[key] || 0
+						const importedQuantity = importMap[key] != null ? importMap[key] : 0
+						const newQuantity = importedQuantity > 0 ? importedQuantity : oldQuantity
+						let remarkType = 'new'
+						if (oldQuantity > 0 && importedQuantity > 0) {
+							remarkType = 'cover'
+						} else if (oldQuantity > 0 && importedQuantity === 0) {
+							remarkType = 'keep'
+						} else if (oldQuantity === 0 && importedQuantity > 0) {
+							remarkType = 'new'
+						}
+						previewRows.push({
+							materialCode,
+							materialName,
+							specification,
+							unit,
+							oldQuantity,
+							newQuantity,
+							remarkType
+						})
+					})
+					this.importPreviewProjectName = name
+					this.importPreviewRows = previewRows
+					this.pendingImportData = {
+						type: 'project',
+						projectName: name,
+						meta: {
+							company,
+							warehouse,
+							worker,
+							workerName,
+							workerUsername,
+							modifier,
+							createTime
+						}
+					}
+					this.showImportPreviewModal = true
+				} catch (error) {
+					console.error('工程物料导入失败:', error)
+					uni.showToast({
+						title: '物料导入失败，请检查文件',
+						icon: 'none',
+						duration: 3000
+					})
+				} finally {
+					uni.hideLoading()
+				}
+			},
+
 			// 导入重复校验
 			async checkImportDuplicate(importedData) {
 				try {
@@ -966,6 +1580,26 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					const materialsFullyDuplicate = this.isMaterialsFullyDuplicate(importedMaterials, existingMaterials)
 					
 					if (materialsFullyDuplicate) {
+						const percent = Math.round(bestSimilarity * 100)
+						if (bestSimilarity < 0.95) {
+							return await new Promise((resolve) => {
+								uni.showModal({
+									title: '导入确认',
+									content: `检测到当前文件中的物料数据与工程“${bestGroup.projectName}”完全相同，且工程名称重复率约 ${percent}% ，是否确认导入？`,
+									success: (res) => {
+										if (res.confirm) {
+											resolve('continue')
+										} else {
+											resolve('cancel')
+										}
+									},
+									fail: () => {
+										resolve('cancel')
+									}
+								})
+							})
+						}
+						
 						uni.showModal({
 							title: '导入重复',
 							content: `检测到当前文件中的物料数据与工程“${bestGroup.projectName}”完全相同，已判定为重复导入，禁止导入。`,
@@ -1137,6 +1771,79 @@ import BottomNav from '../../../components/bottom-nav.vue'
 							console.error('CSV解析错误:', error)
 							reject(error)
 						}
+					}
+					reader.onerror = () => reject(new Error('文件读取失败'))
+					reader.readAsArrayBuffer(file)
+				})
+			},
+			async parseExcelFile(file) {
+				if (typeof uniCloud === 'undefined') {
+					throw new Error('当前环境不支持Excel解析，请在支持uniCloud的环境导入或使用CSV')
+				}
+				return new Promise((resolve, reject) => {
+					const isPlusFile = typeof plus !== 'undefined' && plus && plus.io && file && typeof file.path === 'string'
+					const convertToBase64AndRequest = async (arrayBuffer) => {
+						try {
+							const bytes = new Uint8Array(arrayBuffer)
+							let binary = ''
+							for (let i = 0; i < bytes.byteLength; i++) {
+								binary += String.fromCharCode(bytes[i])
+							}
+							let base64 = ''
+							if (typeof btoa === 'function') {
+								base64 = btoa(binary)
+							} else if (typeof Buffer !== 'undefined') {
+								base64 = Buffer.from(bytes).toString('base64')
+							}
+							const res = await uniCloud.callFunction({
+								name: 'project-materials',
+								data: {
+									action: 'parseProjectExcel',
+									fileBase64: base64,
+									filename: file && file.name ? String(file.name) : '工程导入.xlsx'
+								}
+							})
+							const result = res && res.result ? res.result : {}
+							if (result.code !== 200) {
+								const msg = result && result.message ? String(result.message) : 'Excel解析失败'
+								reject(new Error(msg))
+								return
+							}
+							const data = result.data && Array.isArray(result.data.materials) ? result.data.materials : []
+							resolve(data)
+						} catch (err) {
+							reject(err)
+						}
+					}
+					if (isPlusFile) {
+						const localPath = file.path
+						plus.io.resolveLocalFileSystemURL(localPath, (entry) => {
+							entry.file((plusFile) => {
+								const reader = new plus.io.FileReader()
+								reader.onloadend = (e) => {
+									if (!e.target || !e.target.result) {
+										reject(new Error('文件读取失败'))
+										return
+									}
+									convertToBase64AndRequest(e.target.result)
+								}
+								reader.onerror = () => reject(new Error('文件读取失败'))
+								reader.readAsArrayBuffer(plusFile)
+							}, (err) => {
+								reject(err)
+							})
+						}, (err) => {
+							reject(err)
+						})
+						return
+					}
+					const reader = new FileReader()
+					reader.onload = (e) => {
+						if (!e.target || !e.target.result) {
+							reject(new Error('文件读取失败'))
+							return
+						}
+						convertToBase64AndRequest(e.target.result)
 					}
 					reader.onerror = () => reject(new Error('文件读取失败'))
 					reader.readAsArrayBuffer(file)
@@ -1569,7 +2276,8 @@ import BottomNav from '../../../components/bottom-nav.vue'
 							unit: item.unit,
 							quantity: item.quantity,
 							completedQuantity: item.completedQuantity || 0,
-							modifier: modifier
+							modifier: modifier,
+							warehouse: item.warehouse || ''
 						})
 					})
 					
@@ -1619,6 +2327,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				const company = this.currentUser && this.currentUser.company ? String(this.currentUser.company) : ''
 				const workerName = this.selectedWorkerName != null ? String(this.selectedWorkerName).trim() : ''
 				const workerUsername = this.selectedWorkerUsername != null ? String(this.selectedWorkerUsername).trim() : ''
+				const warehouse = this.selectedWarehouse != null ? String(this.selectedWarehouse).trim() : ''
 				const all = Array.isArray(this.projects) ? this.projects : []
 				const materials = all
 					.filter(item => item && item.projectName === name)
@@ -1629,7 +2338,8 @@ import BottomNav from '../../../components/bottom-nav.vue'
 						unit: item.unit,
 						quantity: item.quantity,
 						completedQuantity: item.completedQuantity || 0,
-						modifier: modifier
+						modifier: modifier,
+						warehouse: item.warehouse || warehouse || ''
 					}))
 				if (materials.length === 0) {
 					return
@@ -1645,6 +2355,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 							projectName: name,
 							materials: materials,
 							company: company,
+							warehouse: warehouse,
 							worker: workerUsername,
 							workerName: workerName,
 							workerUsername: workerUsername
@@ -1714,6 +2425,34 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				}
 			},
 			
+			async loadProjectMetaFromCloud() {
+				try {
+					const res = await uniCloud.callFunction({
+						name: 'project-materials',
+						data: {
+							action: 'getProjectList',
+							keyword: '',
+							page: 1,
+							pageSize: 1000
+						}
+					})
+					const rr = res && res.result ? res.result : null
+					if (rr && rr.code === 200 && Array.isArray(rr.data)) {
+						this.projectMetaList = rr.data.map(item => ({
+							projectName: item.projectName,
+							projectId: item.projectId || '',
+							materialCount: item.materialCount || 0,
+							latestCreateTime: item.latestCreateTime || ''
+						}))
+					} else {
+						this.projectMetaList = []
+					}
+				} catch (e) {
+					console.error('从云端加载工程元数据失败', e)
+					this.projectMetaList = []
+				}
+			},
+			
 			saveData() {
 				try {
 					uni.setStorageSync('project_data', JSON.stringify(this.projects))
@@ -1770,6 +2509,43 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					this.selectedItems = []
 					this.allSelected = false
 				}
+			},
+			
+			async openWarehouseSelector() {
+				if (!Array.isArray(this.warehouseOptions) || this.warehouseOptions.length === 0) {
+					await this.loadWarehouseOptions()
+				}
+				const list = Array.isArray(this.warehouseOptions) ? this.warehouseOptions : []
+				if (list.length === 0) {
+					uni.showToast({
+						title: '暂无可选仓库',
+						icon: 'none'
+					})
+					return
+				}
+				this.showWarehouseSelector = !this.showWarehouseSelector
+			},
+			
+			selectWarehouseOption(option, index) {
+				const list = Array.isArray(this.warehouseOptions) ? this.warehouseOptions : []
+				const idx = typeof index === 'number' ? index : -1
+				if (idx < 0 || idx >= list.length) {
+					return
+				}
+				this.warehouseSelectedIndex = idx
+				const val = option && option.value != null ? String(option.value) : ''
+				this.selectedWarehouse = val
+				if (this.selectedProject) {
+					this.selectedProject.warehouse = val
+				}
+				this.showWarehouseSelector = false
+			},
+			
+			getWarehouseLabel(value) {
+				const v = value != null ? String(value) : ''
+				const list = Array.isArray(this.warehouseOptions) ? this.warehouseOptions : []
+				const found = list.find(o => o && o.value === v)
+				return found && found.label != null ? String(found.label) : v
 			}
 		}
 	}
@@ -1794,11 +2570,12 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	}
 	
 	.content {
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-}
+		padding: 0 0 80px;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
 	
 	.toolbar {
 		display: flex;
@@ -1858,7 +2635,36 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		font-size: 24rpx;
 		color: #999;
 	}
+
+	/* #ifdef H5 */
+	.search-container {
+		flex: 0 0 300px;
+		width: 300px;
+	}
 	
+	.search-input {
+		width: 300px;
+	}
+	
+	.action-buttons {
+		justify-content: center;
+	}
+	
+	.edit-btn,
+	.import-btn,
+	.export-btn {
+		width: 100px;
+	}
+	
+	.action-buttons .btn {
+		margin-right: 10px;
+	}
+	
+	.action-buttons .btn:last-child {
+		margin-right: 0;
+	}
+	/* #endif */
+ 	
 	.action-buttons {
 		display: flex;
 		flex-direction: row;
@@ -1895,15 +2701,15 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	/* 表格容器样式 */
 	.table-container {
 		flex: 1;
-		margin: 20px 3px;
-		border: 1px solid #dee2e6;
+		margin: 8px 3px;
+		border: none;
 		border-radius: 8px;
 		overflow: hidden;
 		background: white;
 		box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 		max-width: 100%;
 		min-width: 100%;
-		height: 600px;
+		height: 520px;
 	}
 	
 	.table-header {
@@ -1911,115 +2717,312 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		flex-direction: row;
 		flex-wrap: nowrap;
 		background: #f8f9fa;
-		border-bottom: 2px solid #dee2e6;
-		min-width: 345px;
+		min-width: 825px;
 	}
 	
 	.header-cell {
-	flex: 1 0 auto;
-	flex-shrink: 0;
-	padding: 12px 8px;
-	text-align: center;
-	background: #f8f9fa;
-	border-right: 1px solid #dee2e6;
-	font-weight: bold;
-	color: #495057;
-	min-height: 25px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	font-size: 12px;
-	white-space: normal;
-	min-width: 50px;
-	max-width: 50px;
-	width: 50px;
-}
+		flex: 1 0 auto;
+		flex-shrink: 0;
+		padding: 4px 6px;
+		text-align: center;
+		background: #f8f9fa;
+		border: 1px solid #e0e0e0;
+		font-weight: bold;
+		color: #495057;
+		height: 40px;
+		min-height: 40px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		letter-spacing: 2px;
+		font-size: 12px;
+		white-space: normal;
+		min-width: 50px;
+		max-width: 50px;
+		width: 50px;
+		box-sizing: border-box;
+	}
 	
 	
 	.table-content {
 		height: 450px;
-		min-width: 100%;
-		width: 100%;
+		min-width: 825px;
+		width: auto;
+	}
+
+	/* #ifdef H5 */
+	.table-container {
+		height: 900px;
+		min-width: 1530px;
+		max-width: 1530px;
+		width: 1530px;
+		margin: 20px auto;
+	}
+	
+	.table-content {
+		height: 780px;
+		min-width: 1530px;
+		width: 1530px;
+	}
+
+	.table-header {
+		min-width: 1530px;
+		width: 1530px;
 	}
 	
 	.table-row {
-	display: flex;
-	flex-direction: row;
-	flex-wrap: nowrap;
-	border-bottom: 1px solid #e9ecef;
-	min-width: 345px;
-	align-items: flex-start;
-	/* H5端兼容性 */
-	-webkit-align-items: flex-start;
-	height: auto;
-	min-height: 35px;
-}
+		min-width: 1530px;
+		width: 1530px;
+	}
+	/* #endif */
+	
+	.table-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: nowrap;
+		min-width: 825px;
+		align-items: flex-start;
+		/* H5端兼容性 */
+		-webkit-align-items: flex-start;
+		height: auto;
+		min-height: 9px;
+	}
 	
 	
 	
 	.table-cell {
-	flex: 1 0 auto;
-	flex-shrink: 0;
-	padding: 8px;
-	text-align: center;
-	border-right: 1px solid #e9ecef;
-	font-size: 10px;
-	color: #495057;
-	min-height: 25px;
-	min-width: 50px;
-	max-width: 50px;
-	width: 50px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	white-space: normal;
-	overflow: hidden;
-	/* H5端兼容性 */
-	-webkit-flex-shrink: 0;
-	-webkit-flex: 1 0 auto;
-}
+		flex: 1 0 auto;
+		flex-shrink: 0;
+		padding: 4px 6px;
+		text-align: center;
+		border: 1px solid #e0e0e0;
+		font-size: 10px;
+		color: #495057;
+		height: 35px;
+		min-height: 35px;
+		min-width: 50px;
+		max-width: 50px;
+		width: 50px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		white-space: normal;
+		overflow: hidden;
+		/* H5端兼容性 */
+		-webkit-flex-shrink: 0;
+		-webkit-flex: 1 0 auto;
+		box-sizing: border-box;
+	}
+
+	/* #ifdef H5 */
+	.header-cell,
+	.table-cell {
+		height: 32px;
+		min-height: 32px;
+	}
 	
-	/* 各列宽度设置 */
-	.header-cell.col-select, .table-cell.col-select {
+	.table-cell {
+		font-size: 11px;
+	}
+	/* #endif */
+	
+	/* 各列宽度设置 - 默认(APP等非H5端) */
+	.header-cell.col-select,
+	.table-cell.col-select {
 		min-width: 50px;
 		max-width: 50px;
 		width: 50px;
 	}
 	
-	.header-cell.col-index, .table-cell.col-index {
-	min-width: 35px;
-	max-width: 35px;
-	width: 35px;
-}
+	.header-cell.col-index,
+	.table-cell.col-index {
+		min-width: 55px;
+		max-width: 55px;
+		width: 55px;
+	}
 	
-	.header-cell.col-project, .table-cell.col-project {
-	min-width: 150px;
-	max-width: 150px;
-	width: 150px;
-	/* H5端兼容性样式 */
-	display: flex !important;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	text-align: center;
-	/* Webkit兼容性 */
-	display: -webkit-flex !important;
-	-webkit-flex-direction: column;
-	-webkit-justify-content: center;
-	-webkit-align-items: center;
-}
+	.header-cell.col-project,
+	.table-cell.col-project {
+		min-width: 280px;
+		max-width: 280px;
+		width: 280px;
+		display: flex !important;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		text-align: center;
+		display: -webkit-flex !important;
+		-webkit-flex-direction: column;
+		-webkit-justify-content: center;
+		-webkit-align-items: center;
+	}
 	
-	.header-cell.col-creator, .table-cell.col-creator {
-	min-width: 50px;
-	max-width: 50px;
-	width: 50px;
-}
+	.header-cell.col-creator,
+	.table-cell.col-creator,
+	.header-cell.col-status,
+	.table-cell.col-status,
+	.header-cell.col-worker,
+	.table-cell.col-worker,
+	.header-cell.col-create-time,
+	.table-cell.col-create-time {
+		min-width: 85px;
+		max-width: 85px;
+		width: 85px;
+	}
 	
-	.header-cell.col-create-time, .table-cell.col-create-time {
-	min-width: 60px;
-	max-width: 60px;
-	width: 60px;
-}
+	.header-cell.col-import,
+	.table-cell.col-import {
+		min-width: 100px;
+		max-width: 100px;
+		width: 100px;
+		text-align: center;
+	}
+	
+	/* H5 端列宽: 工程名称 800px，序号 80px，其余 120px */
+	/* #ifdef H5 */
+	.header-cell.col-project,
+	.table-cell.col-project {
+		min-width: 800px;
+		max-width: 800px;
+		width: 800px;
+	}
+	
+	.header-cell.col-index,
+	.table-cell.col-index {
+		min-width: 80px;
+		max-width: 80px;
+		width: 80px;
+	}
+	
+	.header-cell.col-creator,
+	.table-cell.col-creator,
+	.header-cell.col-status,
+	.table-cell.col-status,
+	.header-cell.col-worker,
+	.table-cell.col-worker,
+	.header-cell.col-create-time,
+	.table-cell.col-create-time,
+	.header-cell.col-import,
+	.table-cell.col-import {
+		min-width: 120px;
+		max-width: 120px;
+		width: 120px;
+	}
+	
+	.table-cell.col-project {
+		justify-content: flex-start;
+		align-items: flex-start;
+		text-align: left;
+	}
+	/* #endif */
+
+	.table-cell.col-import .btn-detail {
+		width: 80px;
+		min-width: 80px;
+		max-width: 80px;
+		height: 25px;
+		line-height: 25px;
+		padding: 0;
+		font-size: 10px;
+	}
+
+	.import-preview-title {
+		margin-bottom: 8px;
+		font-size: 14px;
+		color: #333;
+	}
+	
+	.import-preview-table {
+		max-height: 320px;
+		border: 1px solid #e0e0e0;
+		border-radius: 4px;
+	}
+	
+	.import-preview-header,
+	.import-preview-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 4px 8px;
+	}
+	
+	.import-preview-header {
+		background-color: #f5f5f5;
+		font-weight: 600;
+	}
+	
+	.import-preview-row:nth-child(2n) {
+		background-color: #fafafa;
+	}
+	
+	.import-col {
+		font-size: 12px;
+		padding: 0 4px;
+	}
+	
+	.import-col.index {
+		width: 40px;
+		text-align: center;
+	}
+	
+	.import-col.name {
+		flex: 1.5;
+	}
+	
+	.import-col.spec {
+		flex: 1.5;
+	}
+	
+	.import-col.unit {
+		width: 40px;
+		text-align: center;
+	}
+	
+	.import-col.old,
+	.import-col.now {
+		width: 80px;
+		text-align: right;
+	}
+	
+	.import-col.remark {
+		width: 90px;
+		text-align: center;
+	}
+	
+	.import-col.delete {
+		width: 60px;
+		text-align: center;
+	}
+	
+	.import-remark-new {
+		color: #28a745;
+	}
+	
+	.import-remark-cover {
+		color: #d32f2f;
+	}
+	
+	.import-remark-keep {
+		color: #007bff;
+	}
+	
+	.delete-link {
+		color: #d32f2f;
+		text-decoration: underline;
+	}
+	
+	.import-preview-footer {
+		display: flex;
+		justify-content: flex-end;
+	}
+	
+	.status-completed {
+		color: #28a745;
+	}
+	
+	.status-pending {
+		color: #ff9800;
+	}
 	
 	
 	.btn-detail {
@@ -2087,22 +3090,21 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	/* 工程名称完整显示样式 */
 	.project-name-cell {
 		position: relative;
-		min-height: 25px;
+		min-height: 7px;
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		align-items: center;
+		align-items: flex-start;
 		word-break: break-all;
 		word-wrap: break-word;
-		padding: 8px;
-		/* H5端高度限制 */
-		max-height: 80px;
+		padding: 2px 4px;
+		max-height: none;
 		overflow: hidden;
 		/* Webkit兼容性 */
 		display: -webkit-flex !important;
 		-webkit-flex-direction: column;
 		-webkit-justify-content: center;
-		-webkit-align-items: center;
+		-webkit-align-items: flex-start;
 	}
 	
 	.project-name-text {
@@ -2111,7 +3113,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		word-break: break-all;
 		word-wrap: break-word;
 		white-space: normal;
-		text-align: center;
+		text-align: left;
 		/* H5端兼容性处理 */
 		-ms-word-break: break-all;
 		overflow-wrap: break-word;
@@ -2161,13 +3163,39 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	}
 	
 	.detail-modal {
-	width: 90%;
-	max-width: 800rpx;
-	max-height: 90vh;
-	overflow: hidden;
-	display: flex;
-	flex-direction: column;
-}
+		width: 90%;
+		max-width: 800rpx;
+		max-height: 90vh;
+		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.import-preview-modal {
+		max-width: 800px;
+		width: 90%;
+	}
+	
+	/* #ifdef H5 */
+	.detail-modal {
+		width: 700px;
+		max-width: 700px;
+		height: 500px;
+		max-height: 500px;
+	}
+	
+	.import-preview-modal {
+		width: 700px;
+		max-width: 700px;
+		height: 500px;
+		max-height: 500px;
+	}
+	
+	.detail-modal .modal-body,
+	.import-preview-modal .modal-body {
+		max-height: calc(500px - 120px);
+	}
+	/* #endif */
 	
 	.modal-header {
 		display: flex;
@@ -2335,6 +3363,27 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		justify-content: center;
 	}
 	
+	.export-btn {
+		background: #007bff;
+		color: white;
+		border: none;
+		width: 90px;
+		height: 35px;
+		border-radius: 8rpx;
+		font-size: 14px;
+		margin: 0;
+		margin-right: 10px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	
+	/* #ifdef H5 */
+	.export-btn {
+		background: #dc3545;
+	}
+	/* #endif */
+	
 	.select-all-btn {
 		background: #17a2b8;
 		color: white;
@@ -2434,6 +3483,61 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		color: #6c757d;
 		font-size: 24rpx;
 		line-height: 1.4;
+	}
+	
+	.project-warehouse-row {
+		margin-top: 10rpx;
+	}
+	
+	.project-warehouse-select {
+		margin-top: 10rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+	
+	.warehouse-picker-wrapper {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+	
+	.warehouse-picker-display {
+		flex: 1;
+		min-height: 60rpx;
+		padding: 0 20rpx;
+		border: 2rpx solid #ddd;
+		border-radius: 8rpx;
+		font-size: 26rpx;
+		color: #333;
+		display: flex;
+		align-items: center;
+	}
+	
+	.warehouse-options {
+		margin-top: 10rpx;
+		max-height: 200rpx;
+		border: 2rpx solid #f0f0f0;
+		border-radius: 8rpx;
+		background: #ffffff;
+	}
+	
+	.warehouse-options-scroll {
+		max-height: 200rpx;
+	}
+	
+	.warehouse-option-item {
+		padding: 12rpx 20rpx;
+		border-bottom: 1rpx solid #f5f5f5;
+	}
+	
+	.warehouse-option-item:last-child {
+		border-bottom-width: 0;
+	}
+	
+	.warehouse-option-text {
+		font-size: 26rpx;
+		color: #333;
 	}
 	
 	.material-count {
@@ -2593,6 +3697,50 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	min-width: 50px;
 }
 	
+	/* #ifdef H5 */
+	.material-table-detail .header-cell:first-child,
+	.material-table-detail .table-cell:first-child {
+		width: 55px;
+		min-width: 55px;
+	}
+	
+	.material-table-detail .header-cell:nth-child(2),
+	.material-table-detail .table-cell:nth-child(2) {
+		width: 90px;
+		min-width: 90px;
+	}
+	
+	.material-table-detail .header-cell:nth-child(3),
+	.material-table-detail .table-cell:nth-child(3) {
+		width: 105px;
+		min-width: 105px;
+	}
+	
+	.material-table-detail .header-cell:nth-child(4),
+	.material-table-detail .table-cell:nth-child(4) {
+		width: 125px;
+		min-width: 125px;
+	}
+	
+	.material-table-detail .header-cell:nth-child(5),
+	.material-table-detail .table-cell:nth-child(5) {
+		width: 70px;
+		min-width: 70px;
+	}
+	
+	.material-table-detail .header-cell:nth-child(6),
+	.material-table-detail .table-cell:nth-child(6) {
+		width: 80px;
+		min-width: 80px;
+	}
+	
+	.material-table-detail .header-cell:nth-child(7),
+	.material-table-detail .table-cell:nth-child(7) {
+		width: 80px;
+		min-width: 80px;
+	}
+	/* #endif */
+	
 	
 	.material-table-detail .table-row {
 	display: flex;
@@ -2719,19 +3867,18 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	flex-shrink: 0; /* 防止按钮缩小 */
 }
 	
-	/* 翻页组件样式 */
 	.pagination {
 		display: flex;
 		justify-content: center;
 		align-items: center;
-		padding: 15px 20px;
-		margin-top: 20px;
-		background: white;
-		border-radius: 8px;
-		box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+		width: 100%;
+		padding: 10px 0;
+		margin-top: 10px;
+		background: transparent;
+		border-radius: 0;
+		box-shadow: none;
 		flex-wrap: nowrap;
 	}
-	.page-btn, .page-info { margin-right: 20px; }
 	
 	.page-btn {
 		background: #007bff;
@@ -2750,10 +3897,19 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	
 	.page-info {
 		display: flex;
-		flex-direction: column;
+		flex-direction: row;
 		align-items: center;
+		justify-content: center;
+		margin: 0 12px;
 	}
 	.page-text { margin-bottom: 4px; }
+
+	/* #ifdef H5 */
+	.pagination {
+		width: 100%;
+		margin: 10px auto 0;
+	}
+	/* #endif */
 	
 	.page-text {
 		font-size: 14px;

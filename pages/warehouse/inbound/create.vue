@@ -141,31 +141,47 @@
 			</view>
 		</view>
 		
-		<view class="project-manager-section">
-			<text class="project-manager-label">请选择开料人</text>
-			<picker 
-				class="project-manager-picker"
-				:range="projectManagerOptions"
-				@change="onProjectManagerChange"
-			>
-				<view class="project-manager-picker-text">
-					{{ selectedProjectManager.length > 0 ? selectedProjectManager : '请选择开料项目经理' }}
-				</view>
-			</picker>
-		</view>
-		
-		<view class="approver-section">
-			<text class="approver-label">请选择审批人</text>
-			<picker 
-				class="approver-picker"
-				:range="approverList"
-				range-key="name"
-				@change="onApproverChange"
-			>
-				<view class="approver-picker-text">
-					{{ selectedApprover != null ? selectedApprover.name : '请选择审批人' }}
-				</view>
-			</picker>
+		<view class="selection-row">
+			<view class="project-manager-section">
+				<text class="project-manager-label">请选择开料人</text>
+				<picker 
+					class="project-manager-picker"
+					:range="projectManagerOptions"
+					@change="onProjectManagerChange"
+				>
+					<view class="project-manager-picker-text">
+						{{ selectedProjectManager.length > 0 ? selectedProjectManager : '请选择开料项目经理' }}
+					</view>
+				</picker>
+			</view>
+			
+			<view class="approver-section">
+				<text class="approver-label">请选择审批人</text>
+				<picker 
+					class="approver-picker"
+					:range="approverList"
+					range-key="name"
+					@change="onApproverChange"
+				>
+					<view class="approver-picker-text">
+						{{ selectedApprover != null ? selectedApprover.name : '请选择审批人' }}
+					</view>
+				</picker>
+			</view>
+			
+			<view class="approver-section">
+				<text class="approver-label">请选择收货人</text>
+				<picker 
+					class="approver-picker"
+					:range="recipientList"
+					range-key="displayName"
+					@change="onRecipientChange"
+				>
+					<view class="approver-picker-text">
+						{{ selectedRecipient != null ? selectedRecipient.displayName : '请选择收货人' }}
+					</view>
+				</picker>
+			</view>
 		</view>
 		
 		<view class="bottom-tips">
@@ -262,6 +278,8 @@ export default {
 			showApprovalModal: false,
 			approverList: [],
 			selectedApprover: null,
+			recipientList: [],
+			selectedRecipient: null,
 			isSubmitting: false,
 			currentDropdownIndex: -1
 		}
@@ -438,6 +456,56 @@ export default {
 				return;
 			}
 			this.selectedProjectManager = this.projectManagerOptions[selectedIndex];
+		},
+		
+		onApproverChange(e) {
+			let raw = 0;
+			if (e != null) {
+				const anyE = e;
+				const d = anyE.detail;
+				if (d != null) {
+					const v = d.value;
+					if (v != null) {
+						raw = v;
+					}
+				}
+			}
+			let selectedIndex = 0;
+			if (typeof raw === 'number') {
+				selectedIndex = raw;
+			} else if (typeof raw === 'string') {
+				const parsed = parseInt(raw, 10);
+				selectedIndex = isNaN(parsed) ? 0 : parsed;
+			}
+			if (selectedIndex < 0 || selectedIndex >= this.approverList.length) {
+				return;
+			}
+			this.selectedApprover = this.approverList[selectedIndex];
+		},
+		
+		onRecipientChange(e) {
+			let raw = 0;
+			if (e != null) {
+				const anyE = e;
+				const d = anyE.detail;
+				if (d != null) {
+					const v = d.value;
+					if (v != null) {
+						raw = v;
+					}
+				}
+			}
+			let selectedIndex = 0;
+			if (typeof raw === 'number') {
+				selectedIndex = raw;
+			} else if (typeof raw === 'string') {
+				const parsed = parseInt(raw, 10);
+				selectedIndex = isNaN(parsed) ? 0 : parsed;
+			}
+			if (selectedIndex < 0 || selectedIndex >= this.recipientList.length) {
+				return;
+			}
+			this.selectedRecipient = this.recipientList[selectedIndex];
 		},
 		
 		previewAttachment(index) {
@@ -707,6 +775,9 @@ export default {
 			if (!this.selectedApprover) {
 				errors.push('请选择审批人');
 			}
+			if (!this.selectedRecipient) {
+				errors.push('请选择收货人');
+			}
 			
 			let hasValidRow = false;
 			let hasPartialCodeQty = false;
@@ -802,8 +873,16 @@ export default {
 				warehouseInfo = labels.join('，');
 			}
 			const pmName = name;
+			const recipientName = this.selectedRecipient != null
+				? ((this.selectedRecipient.displayName != null && `${this.selectedRecipient.displayName}`.length > 0)
+					? `${this.selectedRecipient.displayName}`
+					: (this.selectedRecipient.name != null && `${this.selectedRecipient.name}`.length > 0
+						? `${this.selectedRecipient.name}`
+						: (this.selectedRecipient.username != null ? `${this.selectedRecipient.username}` : '')))
+				: '';
 			const contentLines = [
 				`审批人：${approverName}`,
+				`收货人：${recipientName}`,
 				`开料项目经理：${pmName}`,
 				`仓库信息：${warehouseInfo}`
 			];
@@ -865,7 +944,11 @@ export default {
 						icon: 'none'
 					});
 				}
-				this.approverList = approvers;
+				this.approverList = (Array.isArray(approvers) ? approvers : []).filter((u) => {
+					const username = u && u.username != null ? `${u.username}`.trim() : '';
+					return username === '朱国';
+				});
+				this.selectedApprover = null;
 				if (this.approverList.length === 1) {
 					this.selectedApprover = this.approverList[0];
 				}
@@ -876,6 +959,63 @@ export default {
 					icon: 'none'
 				});
 				this.approverList = [];
+			}
+		},
+		
+		async loadRecipientList() {
+			try {
+				const curRaw = uni.getStorageSync('current_user');
+				let company = '';
+				if (curRaw != null) {
+					const current = curRaw;
+					const companyStr = current.company;
+					if (companyStr != null && companyStr.length > 0) {
+						company = companyStr;
+					}
+				}
+				const res = await uniCloud.callFunction({
+					name: 'users',
+					data: {
+						action: 'getByRole',
+						data: {
+							role: 'out_house',
+							company
+						}
+					}
+				});
+				let recipients = [];
+				const rr = res.result;
+				if (rr != null && rr.code === 200) {
+					const dataRaw = rr.data;
+					if (dataRaw != null && Array.isArray(dataRaw)) {
+						recipients = dataRaw;
+					}
+				} else {
+					const msgRaw = rr != null ? rr.message : null;
+					const msgStr = msgRaw != null ? `${msgRaw}` : '';
+					const msg = msgStr.length > 0 ? msgStr : '加载收货人员失败';
+					uni.showToast({
+						title: msg,
+						icon: 'none'
+					});
+				}
+				const mapped = (Array.isArray(recipients) ? recipients : []).map(u => {
+					const nameStr = u && u.name != null ? `${u.name}` : '';
+					const userStr = u && u.username != null ? `${u.username}` : '';
+					const base = nameStr.trim().length > 0 ? nameStr.trim() : userStr.trim();
+					return Object.assign({}, u, { displayName: base });
+				});
+				this.recipientList = mapped;
+				if (this.recipientList.length === 1) {
+					this.selectedRecipient = this.recipientList[0];
+				}
+			} catch (e) {
+				console.error('加载收货人员列表失败:', e);
+				uni.showToast({
+					title: '加载收货人员失败',
+					icon: 'none'
+				});
+				this.recipientList = [];
 			}
 		},
 		
@@ -932,6 +1072,7 @@ export default {
 					creator,
 					company,
 					approver: this.selectedApprover.username,
+					recipient: this.selectedRecipient ? this.selectedRecipient.username : '',
 					attachments: this.attachments
 				};
 				
@@ -999,6 +1140,7 @@ export default {
 		this.fetchWarehouseOptions();
 		this.loadAllMaterials(0);
 		this.loadApproverList();
+		this.loadRecipientList();
 	}
 }
 </script>
@@ -1042,17 +1184,24 @@ export default {
 	min-width: 650px;
 }
 
+/* #ifdef H5 */
+.table-inner {
+	width: 1100px;
+	min-width: 1100px;
+}
+/* #endif */
+
 .table-header {
 	display: flex;
 	font-weight: bold;
 	color: #ffffff;
 	border-bottom: 1px solid #ebeef5;
-	background-image: linear-gradient(90deg, #7f7fff 0%, #7843eb 50%, #af5dff 100%);
+	background-image: linear-gradient(90deg, #4c7eb3 0%, #4c7eb3 50%, #4c7eb3 100%);
 }
 
 .table-row {
 	display: flex;
-	border-bottom: 1px solid #ebeef5;
+	border-bottom: 1px solid #d2d4da;
 }
 
 .table-row:last-child {
@@ -1103,6 +1252,53 @@ export default {
 	width: 60px;
 	flex-shrink: 0;
 }
+
+/* #ifdef H5 */
+.col-idx {
+	width: 6%;
+	flex: 0 0 6%;
+}
+
+.col-warehouse {
+	width: 15%;
+	flex: 0 0 15%;
+}
+
+.col-code {
+	width: 10%;
+	flex: 0 0 10%;
+}
+
+.col-name {
+	width: 15%;
+	flex: 0 0 15%;
+}
+
+.col-spec {
+	width: 10%;
+	flex: 0 0 10%;
+}
+
+.col-unit {
+	width: 10%;
+	flex: 0 0 10%;
+}
+
+.col-qty {
+	width: 10%;
+	flex: 0 0 10%;
+}
+
+.col-remark {
+	width: 10%;
+	flex: 0 0 10%;
+}
+
+.col-actions {
+	width: 9%;
+	flex: 0 0 9%;
+}
+/* #endif */
 
 .header-cell-index, .header-cell-narrow, .header-cell {
 	padding: 4px 4px;
@@ -1160,6 +1356,82 @@ export default {
 	justify-content: center;
 	font-size: 10px;
 }
+
+/* #ifdef H5 */
+.table-cell-narrow.col-warehouse .table-picker {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.table-cell-narrow.col-warehouse .picker-text {
+	width: 100%;
+	height: 100%;
+	line-height: 32px;
+	text-align: center;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+	padding: 0 16px;
+	box-sizing: border-box;
+}
+
+.table-cell-narrow.col-warehouse .picker-text::after {
+	content: '▼';
+	position: absolute;
+	right: 4px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 10px;
+	color: #909399;
+	line-height: 1;
+}
+
+.table-cell-narrow.col-code .material-dropdown {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.table-cell-narrow.col-code .dropdown-display {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.table-cell-narrow.col-code .dropdown-text {
+	width: 100%;
+	height: 100%;
+	line-height: 32px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	font-size: 10px;
+	padding: 0 16px;
+	box-sizing: border-box;
+}
+
+.table-cell-narrow.col-code .dropdown-arrow {
+	position: absolute;
+	right: 4px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 10px;
+	color: #909399;
+	line-height: 1;
+}
+
+.table-cell-narrow.col-code .dropdown-arrow-up {
+	transform: translateY(-50%) rotate(180deg);
+}
+/* #endif */
 
 .delete-btn {
 	width: 50px;
@@ -1415,6 +1687,93 @@ export default {
 	font-size: 12px;
 	color: #303133;
 }
+
+.selection-row {
+	display: block;
+}
+
+/* #ifdef H5 */
+.selection-row {
+	display: flex;
+	align-items: center;
+	gap: 15px;
+	margin-top: 10px;
+	width: 50vw;
+	min-width: 50vw;
+	max-width: 50vw;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.selection-row .project-manager-section,
+.selection-row .approver-section {
+	flex: 1;
+	margin-top: 0;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.selection-row .project-manager-label,
+.selection-row .approver-label {
+	margin-right: 8px;
+	margin-bottom: 0;
+	font-size: 11px;
+}
+
+.selection-row .project-manager-picker,
+.selection-row .approver-picker {
+	flex: 1;
+	width: auto;
+	height: 26px;
+	padding: 0 6px;
+	display: flex;
+	align-items: center;
+	position: relative;
+}
+
+.selection-row .project-manager-picker-text,
+.selection-row .approver-picker-text {
+	width: 100%;
+	height: 26px;
+	line-height: 26px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	position: relative;
+	padding: 0 16px;
+	box-sizing: border-box;
+}
+
+.selection-row .project-manager-picker-text::after,
+.selection-row .approver-picker-text::after {
+	content: '▼';
+	position: absolute;
+	right: 5px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 10px;
+	color: #909399;
+	line-height: 1;
+}
+
+.bottom-tips {
+	width: 50vw;
+	min-width: 50vw;
+	max-width: 50vw;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.bottom-buttons {
+	width: 50vw;
+	min-width: 50vw;
+	max-width: 50vw;
+	margin-left: auto;
+	margin-right: auto;
+}
+/* #endif */
 
 .bottom-tips {
 	margin-top: 15px;

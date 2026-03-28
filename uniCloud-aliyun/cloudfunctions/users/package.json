@@ -5,5 +5,8 @@
   "main": "index.js",
   "dependencies": {},
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "extensions": {
+    "uni-cloud-push": {}
+  }
 }

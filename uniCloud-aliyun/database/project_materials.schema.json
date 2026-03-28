@@ -17,6 +17,12 @@
       "label": "公司",
       "trim": "both"
     },
+    "warehouse": {
+      "bsonType": "string",
+      "description": "仓库",
+      "label": "仓库",
+      "trim": "both"
+    },
     "materialCode": {
       "bsonType": "string",
       "description": "物料编码",

@@ -8,10 +8,12 @@
 			</view>
 		</view>
 
-		<!-- 滚动提示 -->
+		<!-- 滚动提示（非 H5 保留） -->
+		<!-- #ifndef H5 -->
 		<view class="table-tip">
 			<text class="tip-text">友情提示：屏幕宽度限制，向右拖动可查看更多信息。</text>
 		</view>
+		<!-- #endif -->
 
 		<!-- 表格容器 -->
 		<view class="inventory-table-container">
@@ -21,6 +23,7 @@
 			<view class="table-header">
 						<view class="header-cell col-idx">序号</view>
 						<view class="header-cell col-company">公司名称</view>
+						<view class="header-cell col-dept">部门名称</view>
 						<view class="header-cell col-warehouse">仓库名称</view>
 						<view class="header-cell col-code">物料编码</view>
 						<view class="header-cell col-name">物料名称</view>
@@ -33,6 +36,7 @@
 						<view v-for="(item, index) in paginatedData" :key="index" class="table-row">
 							<view class="table-cell col-idx">{{ (currentPage - 1) * pageSize + index + 1 }}</view>
 							<view class="table-cell col-company">{{ item.company && item.company !== '' ? item.company : '--' }}</view>
+							<view class="table-cell col-dept">{{ item.department && item.department !== '' ? item.department : '--' }}</view>
 							<view class="table-cell col-warehouse">{{ item.warehouse }}</view>
 							<view class="table-cell col-code">{{ item.material_code != null ? item.material_code : (item.code != null ? item.code : '') }}</view>
 							<view class="table-cell col-name">{{ item.name }}</view>
@@ -64,7 +68,7 @@
 					取消
 				</button>
 				<button class="action-btn import-btn" @click="triggerFileInput" :disabled="isEditing || isSaving">
-					导入 CSV
+					导入文件
 				</button>
 				<button class="action-btn clear-all-btn" @click="clearAllInventoryData" :disabled="isEditing || isSaving">
 					清空库存
@@ -110,19 +114,20 @@
 		<!-- 分页组件 -->
 		<view class="pagination-container">
 			<!-- 每页显示数量选择 -->
+			<!-- #ifndef H5 -->
 			<view class="page-size-row">
-					<view class="page-size-selector">
-						<text class="label page-size-item">每页显示：</text>
-						<picker :value="pageSize" @change="onPageSizeChange" :range="[5, 10, 20, 50, 100, 200]">
-							<view class="picker-text page-size-item">{{ pageSize }} 条</view>
-						</picker>
-					</view>
+				<view class="page-size-selector">
+					<text class="label page-size-item">每页显示：</text>
+					<picker :value="pageSize" @change="onPageSizeChange" :range="[5, 10, 20, 50, 100, 200]">
+						<view class="picker-text page-size-item">{{ pageSize }} 条</view>
+					</picker>
+				</view>
 			</view>
-			
+			<!-- #endif -->
 			<!-- 分页按钮 -->
 			<view class="pagination-buttons">
 				<button 
-					class="page-btn pagination-item" 
+					class="page-btn pagination-item page-prev" 
 					:class="{ disabled: currentPage === 1 }" 
 					@click="prevPage"
 					:disabled="currentPage === 1">
@@ -141,7 +146,7 @@
 				</view>
 				
 				<button 
-					class="page-btn pagination-item" 
+					class="page-btn pagination-item page-next" 
 					:class="{ disabled: currentPage === totalPages }" 
 					@click="nextPage"
 					:disabled="currentPage === totalPages">
@@ -209,23 +214,12 @@ import BottomNav from '../../../components/bottom-nav.vue'
 
 		},
 		onLoad() {
-			this.ensureCompanyBackfillOnce();
+			// #ifdef H5
+			this.pageSize = 25
+			// #endif
 			this.loadInventoryData();
 		},
 		methods: {
-			async ensureCompanyBackfillOnce() {
-				try {
-					const done = uni.getStorageSync('company_backfill_done');
-					if (done) return;
-					const res = await uniCloud.callFunction({
-						name: 'inventory',
-						data: { action: 'backfillCompany', companyName: '深圳联天', onlyEmpty: false }
-					});
-					if (res && res.result && res.result.code === 200) {
-						uni.setStorageSync('company_backfill_done', true);
-					}
-				} catch (e) {}
-			},
       
       openCompanyModal() {
         const raw = uni.getStorageSync('current_user');
@@ -937,7 +931,8 @@ import BottomNav from '../../../components/bottom-nav.vue'
 			// 鏀瑰彉姣忛〉鏄剧ず鏁伴噺
 			changePageSize(size) {
 				this.pageSize = size;
-				this.currentPage = 1; // 重置到第一页				this.loadInventoryData();
+				this.currentPage = 1; // 重置到第一页
+				this.loadInventoryData();
 			},
 			// 姣忛〉鏄剧ず鏁伴噺閫夋嫨鍣ㄤ簨浠?
 			onPageSizeChange(e) {
@@ -969,34 +964,38 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				const total = this.totalPages;
 				const current = this.currentPage;
 
-				if (total <= 7) {
+				// 总页数不超过 4，全部显示
+				if (total <= 4) {
 					for (let i = 1; i <= total; i++) {
 						pages.push(i);
 					}
 					return pages;
 				}
 
-				if (current <= 4) {
-					for (let i = 1; i <= 5; i++) {
-						pages.push(i);
-					}
+				// 当前页在前两页：1, 2, '...', total
+				if (current <= 2) {
+					pages.push(1);
+					pages.push(2);
 					pages.push('...');
 					pages.push(total);
-				} else if (current >= total - 3) {
-					pages.push(1);
-					pages.push('...');
-					for (let i = total - 4; i <= total; i++) {
-						pages.push(i);
-					}
-				} else {
-					pages.push(1);
-					pages.push('...');
-					for (let i = current - 1; i <= current + 1; i++) {
-						pages.push(i);
-					}
-					pages.push('...');
-					pages.push(total);
+					return pages;
 				}
+
+				// 当前页在最后两页：1, '...', total-1, total
+				if (current >= total - 1) {
+					pages.push(1);
+					pages.push('...');
+					pages.push(total - 1);
+					pages.push(total);
+					return pages;
+				}
+
+				// 中间位置：1, '...', current, '...', total
+				pages.push(1);
+				pages.push('...');
+				pages.push(current);
+				pages.push('...');
+				pages.push(total);
 
 				return pages;
 			},
@@ -1015,10 +1014,11 @@ import BottomNav from '../../../components/bottom-nav.vue'
 							console.log('选择文件成功:', res);
 							if (res.tempFiles && res.tempFiles.length > 0) {
 								const f = res.tempFiles[0];
-								if (f && f.name && f.name.toLowerCase().endsWith('.csv')) {
+								const lowerName = f && f.name ? f.name.toLowerCase() : '';
+								if (lowerName.endsWith('.csv') || lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
 									that.handleUniFileSelect(f);
 								} else {
-									uni.showToast({ title: '请选择 CSV 文件', icon: 'none' });
+									uni.showToast({ title: '仅支持 Excel(.xlsx, .xls) 或 CSV(.csv) 文件', icon: 'none' });
 								}
 							}
 						},
@@ -1044,12 +1044,12 @@ import BottomNav from '../../../components/bottom-nav.vue'
 							console.log('选择消息文件成功:', res);
 							if (res.tempFiles && res.tempFiles.length > 0) {
 								const file = res.tempFiles[0];
-								// 妫€鏌ユ枃浠舵墿灞曞悕
-								if (file.name && file.name.toLowerCase().endsWith('.csv')) {
+								const lowerName = file && file.name ? file.name.toLowerCase() : '';
+								if (lowerName.endsWith('.csv') || lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
 									that.handleUniFileSelect(file);
 								} else {
 									uni.showToast({
-										title: '请选择 CSV 文件',
+										title: '仅支持 Excel(.xlsx, .xls) 或 CSV(.csv) 文件',
 										icon: 'none'
 									});
 								}
@@ -1070,9 +1070,21 @@ import BottomNav from '../../../components/bottom-nav.vue'
 			async handleUniFileSelect(file) {
 				console.log('处理选择的文件', file);
 				
-				if (!file || !file.name || !file.name.toLowerCase().endsWith('.csv')) {
+				if (!file || !file.name) {
 					uni.showToast({
-						title: '请选择 CSV 文件',
+						title: '请选择文件',
+						icon: 'none'
+					});
+					return;
+				}
+				
+				const lowerName = file.name.toLowerCase();
+				const isCsv = lowerName.endsWith('.csv');
+				const isExcel = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls');
+				
+				if (!isCsv && !isExcel) {
+					uni.showToast({
+						title: '仅支持 Excel(.xlsx, .xls) 或 CSV(.csv) 文件',
 						icon: 'none'
 					});
 					return;
@@ -1082,12 +1094,17 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				
 				try {
 					uni.showLoading({
-						title: '正在解析 CSV 文件...',
+						title: '正在解析文件...',
 						mask: true
 					});
 					
-					const csvData = await this.parseCSVFile(file);
-					await this.importCSVData(csvData);
+					let importData = [];
+					if (isCsv) {
+						importData = await this.parseCSVFile(file);
+					} else {
+						importData = await this.parseInventoryExcelWithCloud(file);
+					}
+					await this.importCSVData(importData);
 					
 				} catch (error) {
 					console.error('文件处理错误:', error);
@@ -1430,9 +1447,13 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					return;
 				}
 
-				if (!file.name.toLowerCase().endsWith('.csv')) {
+				const lowerName = file.name ? file.name.toLowerCase() : '';
+				const isCsv = lowerName.endsWith('.csv');
+				const isExcel = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls');
+				
+				if (!isCsv && !isExcel) {
 					uni.showToast({
-						title: '请选择 CSV 文件',
+						title: '仅支持 Excel(.xlsx, .xls) 或 CSV(.csv) 文件',
 						icon: 'none'
 					});
 					return;
@@ -1442,17 +1463,22 @@ import BottomNav from '../../../components/bottom-nav.vue'
 
 				try {
 					uni.showLoading({
-						title: '正在解析 CSV 文件...',
+						title: '正在解析文件...',
 						mask: true
 					});
 
-					const csvData = await this.parseCSVFile(file);
-					await this.importCSVData(csvData);
+					let importData = [];
+					if (isCsv) {
+						importData = await this.parseCSVFile(file);
+					} else {
+						importData = await this.parseInventoryExcelWithCloud(file);
+					}
+					await this.importCSVData(importData);
 				} catch (error) {
-					console.error('CSV 导入失败:', error);
+					console.error('文件导入失败:', error);
 					uni.showModal({
 						title: '导入失败',
-						content: (error && error.message) ? error.message : 'CSV 文件解析失败，请检查文件格式',
+						content: (error && error.message) ? error.message : '文件解析失败，请检查文件格式',
 						showCancel: false
 					});
 				} finally {
@@ -1680,6 +1706,65 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					
 					reader.readAsArrayBuffer(file);
 				});
+			},
+			
+			parseInventoryExcelFromFile(file) {
+				return this.parseInventoryExcelWithCloud(file);
+			},
+			
+			async parseInventoryExcelWithCloud(file) {
+				const realFile = file && file.file ? file.file : file;
+				const arrayBuffer = await new Promise((resolve, reject) => {
+					const reader = new FileReader();
+					reader.onload = (e) => resolve(e.target.result);
+					reader.onerror = () => reject(new Error('文件读取失败'));
+					reader.readAsArrayBuffer(realFile);
+				});
+				const uint8Array = new Uint8Array(arrayBuffer);
+				const base64 = this.arrayBufferToBase64(uint8Array);
+				const res = await uniCloud.callFunction({
+					name: 'inventory',
+					data: {
+						action: 'parseInventoryExcel',
+						fileBase64: base64,
+						filename: file && file.name ? file.name : ''
+					}
+				});
+				if (!res || !res.result) {
+					throw new Error('云函数返回结果为空');
+				}
+				const result = res.result;
+				if (result.code !== 200) {
+					throw new Error(result.message || '云函数解析Excel失败');
+				}
+				const items = (result.data && Array.isArray(result.data.items)) ? result.data.items : [];
+				const headers = ['序号', '仓库名称', '物料编码', '物料名称', '规格型号', '单位', '数量'];
+				const mapped = [];
+				for (let i = 0; i < items.length; i++) {
+					const it = items[i] || {};
+					const values = [
+						String(i + 1),
+						it.warehouse != null ? String(it.warehouse) : '',
+						it.code != null ? String(it.code) : '',
+						it.name != null ? String(it.name) : '',
+						it.specification != null ? String(it.specification) : '',
+						it.unit != null ? String(it.unit) : '',
+						String(it.quantity != null ? it.quantity : '')
+					];
+					const item = this.mapCSVRowToInventoryItem(headers, values, i + 1);
+					if (item) {
+						mapped.push(item);
+					}
+				}
+				return mapped;
+			},
+			
+			arrayBufferToBase64(uint8Array) {
+				let binary = '';
+				for (let i = 0; i < uint8Array.length; i++) {
+					binary += String.fromCharCode(uint8Array[i]);
+				}
+				return btoa(binary);
 			},
 			
 			// 鍘熷CSV瑙ｆ瀽閫昏緫 (宸茬Щ鍔ㄥ埌parseCSVData涓?
@@ -2098,17 +2183,6 @@ import BottomNav from '../../../components/bottom-nav.vue'
 									' 行单位不能为空'
 							);
 						}
-						const validUnits = ['件', '盒', '瓶', '袋', '台', '套', '公斤', '箱', '包', '棵'];
-						if (!validUnits.includes(value)) {
-							throw new Error(
-								'第 ' +
-									String(rowIndex + 1) +
-									' 行单位不在允许范围内: ' +
-									String(value) +
-									'，允许单位: ' +
-									validUnits.join('、')
-							);
-						}
 						break;
 						
 					case '数量':
@@ -2512,28 +2586,39 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		color: #2b2929;
 		font-size: 12px;
 	}
-
-	/* 琛ㄦ牸瀹瑰櫒鏍峰紡 */
+	
+	.container {
+		padding-left: 0;
+		padding-right: 0;
+		padding-bottom: 50px;
+	}
+	.inventory-table-container,
+	.pagination-container {
+		width: 100%;
+		box-sizing: border-box;
+	}
+	
+	/* 表格容器样式 */
 	.inventory-table-container {
 		background: #ffffff;
 		border-radius: 8px;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 		border: 1px solid #e9ecef;
 		margin-bottom: 2px;
-		height: 540px;
+		height: 480px;
 		position: relative;
 	}
-
+	
 	.inventory-table-detail {
 		width: 100%;
-		height: 480px;
+		height: 420px;
 		overflow: hidden;
 		position: relative;
 	}
-
+	
 	.table-content {
-		width: 630px;
-		min-width: 630px;
+		width: 720px;
+		min-width: 720px;
 		height: auto;
 		position: relative;
 		padding-right: 10px;
@@ -2571,6 +2656,16 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		flex-shrink: 0;
 	}
 
+	.col-idx {
+		width: 60px;
+	}
+	.col-company {
+		width: 75px;
+	}
+	.col-dept {
+		width: 45px;
+	}
+
 
 	/* 琛ㄦ牸鍐呭鏍峰紡 */
 	.table-body {
@@ -2604,7 +2699,8 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		display: flex;
 		flex-direction: row;
 		flex-wrap: nowrap;
-		border-bottom: 1px solid #dee2e6;
+		border-bottom: none;
+		width: 100%;
 	}
 
 
@@ -2612,29 +2708,102 @@ import BottomNav from '../../../components/bottom-nav.vue'
 
 
 
-	/* 琛ㄦ牸鍗曞厓鏍兼牱寮?*/
+	/* 表格单元格样式 */
 	.table-cell {
 		padding: 12px 10px;
 		text-align: center;
 		color: #495057;
 		border-right: 1px solid #dee2e6;
+		border-bottom: 1px solid #dee2e6;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		font-size: 10px;
 		flex-shrink: 0;
 	}
-	.header-cell.col-idx, .table-cell.col-idx { width: 40px; min-width: 40px; }
-	.header-cell.col-company, .table-cell.col-company { width: 90px; min-width: 90px; }
-	.header-cell.col-warehouse, .table-cell.col-warehouse { width: 80px; min-width: 80px; }
-	.header-cell.col-code, .table-cell.col-code { width: 70px; min-width: 70px; }
-	.header-cell.col-name, .table-cell.col-name { width: 90px; min-width: 90px; }
-	.header-cell.col-spec, .table-cell.col-spec { width: 100px; min-width: 100px; }
-	.header-cell.col-unit, .table-cell.col-unit { width: 50px; min-width: 50px; }
-	.header-cell.col-qty, .table-cell.col-qty { width: 60px; min-width: 60px; }
+	.header-cell.col-idx, .table-cell.col-idx { width: 25px; min-width: 25px; }
+	.header-cell.col-company, .table-cell.col-company { width: 55px; min-width: 55px; }
+	.header-cell.col-dept, .table-cell.col-dept { width: 55px; min-width: 55px; }
+	.header-cell.col-warehouse, .table-cell.col-warehouse { width: 70px; min-width: 70px; }
+	.header-cell.col-code, .table-cell.col-code { width: 55px; min-width: 55px; }
+	.header-cell.col-name, .table-cell.col-name { width: 75px; min-width: 75px; }
+	.header-cell.col-spec, .table-cell.col-spec { width: 80px; min-width: 80px; }
+	.header-cell.col-unit, .table-cell.col-unit { width: 30px; min-width: 30px; }
+	.header-cell.col-qty, .table-cell.col-qty { width: 40px; min-width: 40px; }
+	
+	
+	/* H5 端表格布局：固定行高 35px，列宽：序号 80px，其余 140px，居中显示，每页约 25 条 */
+	/* #ifdef H5 */
+	.inventory-table-container,
+	.pagination-container {
+		width: 1200px;
+		min-width: 1200px;
+		max-width: 1200px;
+		margin: 0 auto;
+	}
+	
+	.inventory-table-container {
+		height: 880px;
+	}
+	
+	.inventory-table-detail {
+		width: 1200px;
+		height: 820px;
+	}
+	
+	.table-content {
+		width: 1200px;
+		min-width: 1200px;
+	}
+	
+	.table-body {
+		padding-top: 35px;
+	}
+	
+	.header-cell,
+	.table-cell {
+		height: 30px;
+		min-height: 30px;
+		padding: 8px 10px;
+	}
+	
+	.header-cell.col-idx,
+	.table-cell.col-idx {
+		width: 80px;
+		min-width: 80px;
+	}
+	
+	.header-cell.col-company,
+	.table-cell.col-company,
+	.header-cell.col-dept,
+	.table-cell.col-dept,
+	.header-cell.col-warehouse,
+	.table-cell.col-warehouse,
+	.header-cell.col-code,
+	.table-cell.col-code,
+	.header-cell.col-name,
+	.table-cell.col-name,
+	.header-cell.col-spec,
+	.table-cell.col-spec {
+		width: 140px;
+		min-width: 140px;
+	}
+	
+	.header-cell.col-unit,
+	.table-cell.col-unit {
+		width: 80px;
+		min-width: 80px;
+	}
+	
+	.header-cell.col-qty,
+	.table-cell.col-qty {
+		width: 90px;
+		min-width: 90px;
+	}
+	/* #endif */
 
 
-	/* 鏁伴噺杈撳叆妗嗘牱寮?*/
+	/* 数量输入框样式 */
 	.quantity-input {
 		width: 100%;
 		padding: 4px 8px;
@@ -2709,7 +2878,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	}
 
 
-	/* 鎿嶄綔鎸夐挳鏍峰紡 */
+	/* 操作按钮样式 */
 	.action-buttons {
 		position: absolute;
 		bottom: 0;
@@ -2721,10 +2890,11 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		display: flex !important;
 		flex-direction: row !important;
 		align-items: center;
-		justify-content: center;
-		padding: 0 20px;
+		justify-content: space-between;
+		padding: 0 16px;
 	}
-	.action-btn { margin-right: 20px; }
+	.action-btn { margin-right: 8px; }
+	.action-btn:last-child { margin-right: 0; }
 
 	.action-btn {
 		padding: 0;
@@ -2733,21 +2903,21 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		font-size: 12px;
 		font-weight: 700;
 		transition: all 0.3s ease;
-		width: 60px;
 		height: 30px;
+		min-width: 60px;
+		flex: 1;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		box-sizing: border-box;
 	}
 
 	.maintain-btn {
 		background: #28a745;
 		color: white;
-		width: 60px;
-		height: 30px;
 	}
 
-	/* 浼被閫夋嫨鍣ㄤ笉鏀寔锛岀Щ闄?hover 瑙勫垯 */
+	/* 多选组件不支持 hover 规则（移除 hover） */
 
 
 
@@ -2755,31 +2925,26 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	.save-btn {
 		background: #007bff;
 		color: white;
-		width: 60px;
-		height: 30px;
 	}
 
-	/* 浼被閫夋嫨鍣ㄤ笉鏀寔锛岀Щ闄?hover 瑙勫垯 */
+	/* 多选组件不支持 hover 规则（移除 hover） */
 
 
 	.cancel-btn {
 		background: #dc3545;
 		color: white;
-		width: 60px;
-		height: 30px;
+		flex: 0.8;
 	}
 
-	/* 浼被閫夋嫨鍣ㄤ笉鏀寔锛岀Щ闄?hover 瑙勫垯 */
+	/* 多选组件不支持 hover 规则（移除 hover） */
 
 
 	.import-btn {
 		background: #17a2b8;
 		color: white;
-		width: 60px;
-		height: 30px;
 	}
 
-	/* 浼被閫夋嫨鍣ㄤ笉鏀寔锛岀Щ闄?hover 瑙勫垯 */
+	/* 多选组件不支持 hover 规则（移除 hover） */
 
 
 
@@ -2787,11 +2952,10 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	.clear-all-btn {
 		background: #dc3545;
 		color: white;
-		width: 60px;
-		height: 30px;
+		flex: 1.2;
 	}
 
-	/* 浼被閫夋嫨鍣ㄤ笉鏀寔锛岀Щ闄?hover 瑙勫垯 */
+	/* 多选组件不支持 hover 规则（移除 hover） */
 
 
 	.clean-data-btn {
@@ -2802,7 +2966,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	/* 浼被閫夋嫨鍣ㄤ笉鏀寔锛岀Щ闄?hover 瑙勫垯 */
 
 
-	/* 鍒嗛〉缁勪欢鏍峰紡 */
+	/* 分页组件样式 */
 	.pagination-container {
 		background: #ffffff;
 		border-radius: 8px;
@@ -2810,6 +2974,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
 		border: 1px solid #e9ecef;
 		padding: 10px;
 		margin-top: 0px;
+		width: 100%;
+		box-sizing: border-box;
+		text-align: center;
 	}
 
 	.page-size-row {
@@ -2846,13 +3013,14 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	}
 
 	.pagination-buttons {
-		display: flex !important;
+		display: inline-flex !important;
 		flex-direction: row !important;
 		align-items: center;
 		justify-content: center;
-		width: 100%;
 	}
-	.pagination-item { margin-right: 10px; }
+	.pagination-item { margin-right: 0; }
+	.page-prev { margin-right: 20px; }
+	.page-next { margin-left: 20px; }
 
 	.page-btn {
 		padding: 1px 5px;

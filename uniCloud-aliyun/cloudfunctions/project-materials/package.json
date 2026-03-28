@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "工程物料信息管理云函数",
   "main": "index.js",
-  "dependencies": {},
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  },
   "author": "",
   "license": "ISC"
 }

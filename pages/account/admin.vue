@@ -40,7 +40,7 @@
           <text class="td th-company">{{ u.company || '-' }}</text>
           <text class="td th-dept">{{ u.department || '-' }}</text>
           <view class="td th-role role-cell">
-            <text class="role-text">{{ displayRole(u.role) }}</text>
+            <text class="role-text">{{ displayRole(u.role, u.roles) }}</text>
             <text
               v-if="u.role === 'worker' && u.hasTooManyUnbalancedBorrow"
               class="worker-warning-icon"
@@ -114,9 +114,36 @@
               </label>
             </view>
           </view>
-          <picker class="picker-field" :range="roleOptions" range-key="label" :value="formRoleIndex" @change="onFormRoleChange">
-            <view class="picker-field-text">{{ formRoleLabel }}</view>
-          </picker>
+          <view class="multi-role-row">
+            <text class="multi-role-label">角色（可多选）</text>
+            <view class="multi-role-tags">
+              <label
+                v-for="opt in roleMultiOptions"
+                :key="opt.value"
+                class="role-tag"
+                @click.stop="toggleRoleOption(opt.value)"
+              >
+                <view class="role-tag-inner">
+                  <text
+                    :class="[
+                      'role-check',
+                      Array.isArray(form.roles) && form.roles.includes(opt.value) ? 'role-check-selected' : ''
+                    ]"
+                  >
+                    {{ Array.isArray(form.roles) && form.roles.includes(opt.value) ? '✓' : '' }}
+                  </text>
+                  <text
+                    :class="[
+                      'role-tag-text',
+                      Array.isArray(form.roles) && form.roles.includes(opt.value) ? 'role-tag-selected' : ''
+                    ]"
+                  >
+                    {{ opt.label }}
+                  </text>
+                </view>
+              </label>
+            </view>
+          </view>
           <input v-if="!editingId" class="input" v-model="form.password" type="password" placeholder="初始密码（可为空）" />
           <input class="input" v-model="form.phone" placeholder="电话（可选）" />
           <input class="input" v-model="form.email" placeholder="邮箱（可选）" />
@@ -144,11 +171,19 @@ export default {
       roleOptions: [
         { label: '全部角色', value: '' },
         { label: '开发/管理员', value: 'developer' },
+        { label: '三级管理员', value: 'admin_3' },
+        { label: '二级管理员', value: 'admin_2' },
         { label: '审批', value: 'approve' },
         { label: '经理', value: 'manger' },
+        { label: '上报人员', value: 'reporter' },
+        { label: '审核人员', value: 'auditor' },
+        { label: '记录人员', value: 'recorder' },
         { label: '入库', value: 'in_house' },
         { label: '出库', value: 'out_house' },
-        { label: '领料', value: 'worker' }
+        { label: '领料', value: 'worker' },
+        { label: '调试', value: 'debugger' },
+        { label: '稽核', value: 'judge' },
+        { label: '归档', value: 'achive' }
       ],
       deptOptions: [
         { label: '工程部', value: '工程部' },
@@ -173,6 +208,7 @@ export default {
         company: '',
         department: '',
         departments: [],
+        roles: [],
         role: '',
         password: '',
         phone: '',
@@ -203,6 +239,9 @@ export default {
       const idx = this.statusIndex;
       const opts = this.statusOptions;
       return idx >= 0 && idx < opts.length ? opts[idx].label : '';
+    },
+    roleMultiOptions() {
+      return this.roleOptions.filter(it => it && it.value);
     },
     formRoleIndex() {
       const val = this.form.role || '';
@@ -258,15 +297,41 @@ export default {
       const raw = uni.getStorageSync('current_user');
       this.user = raw != null ? raw : {};
     },
-    displayRole(role) {
-      const r = typeof role === 'string' ? role : '';
-      if (r === 'developer') return '开发/管理员';
-      if (r === 'approve' || r === 'approver') return '审批';
-      if (r === 'manger' || r === 'manager') return '经理';
-      if (r === 'in_house') return '入库';
-      if (r === 'out_house') return '出库';
-      if (r === 'worker') return '领料';
-      return r || '-';
+    displayRole(role, roles) {
+      const mapOne = (val) => {
+        const r = typeof val === 'string' ? val : '';
+        if (r === 'developer') return '开发/管理员';
+        if (r === 'admin_3') return '三级管理员';
+        if (r === 'admin_2') return '二级管理员';
+        if (r === 'approve' || r === 'approver') return '审批';
+        if (r === 'manger' || r === 'manager') return '经理';
+        if (r === 'reporter' || r === 'report') return '上报人员';
+        if (r === 'auditor' || r === 'audit') return '审核人员';
+        if (r === 'recorder' || r === 'record') return '记录人员';
+        if (r === 'in_house') return '入库';
+        if (r === 'out_house') return '出库';
+        if (r === 'worker') return '领料';
+        if (r === 'debugger') return '调试';
+        if (r === 'judge') return '稽核';
+        if (r === 'achive') return '归档';
+        return r || '';
+      };
+      const labels = [];
+      if (Array.isArray(roles)) {
+        roles.forEach(r => {
+          const lbl = mapOne(r);
+          if (lbl && !labels.includes(lbl)) {
+            labels.push(lbl);
+          }
+        });
+      }
+      if ((!labels.length) && role) {
+        const lbl = mapOne(role);
+        if (lbl && !labels.includes(lbl)) {
+          labels.push(lbl);
+        }
+      }
+      return labels.length ? labels.join('/') : '-';
     },
     onRoleChange(e) {
       const raw = e && e.detail && e.detail.value != null ? e.detail.value : 0;
@@ -324,7 +389,12 @@ export default {
     async refreshWorkerUnbalancedFlags() {
       const users = Array.isArray(this.list) ? this.list : [];
       if (users.length === 0) return;
-      const workers = users.filter(u => u && u.role === 'worker');
+      const workers = users.filter(u => {
+        if (!u) return false;
+        if (u.role === 'worker') return true;
+        if (Array.isArray(u.roles) && u.roles.includes('worker')) return true;
+        return false;
+      });
       if (workers.length === 0) {
         this.list = users.map(u => ({ ...u, unbalancedBorrowCount: 0, hasTooManyUnbalancedBorrow: false }));
         return;
@@ -394,6 +464,7 @@ export default {
         company: this.user && this.user.company ? this.user.company : '江苏倚天',
         department: baseDept,
         departments: [baseDept],
+        roles: [],
         role: '',
         password: '',
         phone: '',
@@ -408,13 +479,22 @@ export default {
       if (primaryDept && !deptList.includes(primaryDept)) {
         deptList.unshift(primaryDept);
       }
+      const roleListRaw = Array.isArray(u.roles) ? u.roles : [];
+      const roleList = roleListRaw
+        .map(r => (r != null ? String(r).trim() : ''))
+        .filter(r => r.length > 0);
+      const singleRole = u.role != null ? String(u.role).trim() : '';
+      if (singleRole && !roleList.includes(singleRole)) {
+        roleList.unshift(singleRole);
+      }
       this.form = {
         username: u.username || '',
         name: u.name || '',
         company: u.company || '江苏倚天',
         department: primaryDept,
         departments: deptList,
-        role: u.role || '',
+        roles: roleList,
+        role: roleList.length > 0 ? roleList[0] : '',
         password: '',
         phone: u.phone || '',
         email: u.email || ''
@@ -467,10 +547,37 @@ export default {
       }
       this.form.departments = list;
     },
+    toggleRoleOption(value) {
+      const v = value != null ? String(value).trim() : '';
+      if (!v) return;
+      const list = Array.isArray(this.form.roles) ? this.form.roles.slice() : [];
+      const idx = list.indexOf(v);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        list.push(v);
+      }
+      const ordered = [];
+      const priority = ['developer', 'admin_2', 'approve', 'manger', 'in_house', 'out_house', 'worker', 'debugger', 'judge', 'achive'];
+      priority.forEach(r => {
+        if (list.includes(r) && !ordered.includes(r)) {
+          ordered.push(r);
+        }
+      });
+      list.forEach(r => {
+        if (!ordered.includes(r)) {
+          ordered.push(r);
+        }
+      });
+      this.form.roles = ordered;
+      this.form.role = ordered.length > 0 ? ordered[0] : '';
+    },
     async submitForm() {
       const username = this.form.username != null ? String(this.form.username).trim() : '';
-      const role = this.form.role != null ? String(this.form.role).trim() : '';
-      if (!username || !role) {
+      const roles = Array.isArray(this.form.roles)
+        ? this.form.roles.map(r => (r != null ? String(r).trim() : '')).filter(r => r.length > 0)
+        : [];
+      if (!username || roles.length === 0) {
         uni.showToast({ title: '请填写账号和角色', icon: 'none' });
         return;
       }
@@ -481,7 +588,17 @@ export default {
         company: this.form.company != null ? String(this.form.company).trim() : '',
         department: this.form.department != null ? String(this.form.department).trim() : '',
         departments: deptList,
-        role: role,
+        roles: roles,
+        role: (() => {
+          const priority = ['developer', 'admin_3', 'admin_2', 'approve', 'manger', 'in_house', 'out_house', 'worker', 'debugger', 'judge', 'achive'];
+          for (let i = 0; i < priority.length; i++) {
+            const r = priority[i];
+            if (roles.includes(r)) {
+              return r;
+            }
+          }
+          return roles[0] || '';
+        })(),
         phone: this.form.phone != null ? String(this.form.phone).trim() : '',
         email: this.form.email != null ? String(this.form.email).trim() : ''
       };
@@ -690,4 +807,13 @@ export default {
 .dept-check-selected { color:#409eff; }
 .dept-tag-text { font-size:12px; color:#333; }
 .dept-tag-selected { color:#409eff; font-weight:500; }
+.multi-role-row { margin-bottom:8px; }
+.multi-role-label { font-size:13px; color:#333; margin-bottom:4px; display:block; }
+.multi-role-tags { display:flex; flex-direction:row; flex-wrap:wrap; }
+.role-tag { margin-right:6px; margin-bottom:6px; }
+.role-tag-inner { display:flex; flex-direction:row; align-items:center; padding:4px 8px; border-radius:16px; border:1px solid #ddd; background:#fff; }
+.role-check { width:14px; text-align:center; margin-right:4px; font-size:12px; color:transparent; }
+.role-check-selected { color:#409eff; }
+.role-tag-text { font-size:12px; color:#333; }
+.role-tag-selected { color:#409eff; font-weight:500; }
 </style>

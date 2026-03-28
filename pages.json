@@ -24,7 +24,8 @@
         "navigationBarTitleText": "物料入库",
         "navigationBar": {
           "style": "default"
-        }
+        },
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -51,7 +52,8 @@
         "navigationBarTitleText": "入库统计",
         "navigationBar": {
           "style": "default"
-        }
+        },
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -69,7 +71,8 @@
         "navigationBarTitleText": "物料出库",
         "navigationBar": {
           "style": "default"
-        }
+        },
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -141,7 +144,8 @@
         "navigationBarTitleText": "出库统计",
         "navigationBar": {
           "style": "default"
-        }
+        },
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -159,7 +163,8 @@
         "navigationBarTitleText": "出入库审批",
         "navigationBar": {
           "style": "default"
-        }
+        },
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -175,15 +180,6 @@
       "path": "pages/warehouse/approval/outbound",
       "style": {
         "navigationBarTitleText": "出库审批",
-        "navigationBar": {
-          "style": "default"
-        }
-      }
-    },
-    {
-      "path": "pages/warehouse/balance/index",
-      "style": {
-        "navigationBarTitleText": "材料平衡表",
         "navigationBar": {
           "style": "default"
         }
@@ -217,18 +213,27 @@
       }
     },
     {
-      "path": "pages/warehouse/management/personnel",
+      "path": "pages/warehouse/management/inventory",
       "style": {
-        "navigationBarTitleText": "领料人员信息管理",
+        "navigationBarTitleText": "库存管理",
         "navigationBar": {
           "style": "default"
         }
       }
     },
     {
-      "path": "pages/warehouse/management/inventory",
+      "path": "pages/warehouse/management/consumption",
       "style": {
-        "navigationBarTitleText": "库存管理",
+        "navigationBarTitleText": "物料消耗信息库",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/warehouse/management/consumption-ongoing",
+      "style": {
+        "navigationBarTitleText": "预估在建计算",
         "navigationBar": {
           "style": "default"
         }
@@ -244,7 +249,7 @@
       }
     },
     {
-      "path": "pages/project/index",
+      "path": "pages/project/home",
       "style": {
         "navigationBarTitleText": "工程管理",
         "navigationBar": {
@@ -253,9 +258,249 @@
       }
     },
     {
+      "path": "pages/project/maintenance",
+      "style": {
+        "navigationBarTitleText": "工程信息库",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/create",
+      "style": {
+        "navigationBarTitleText": "创建工单",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/relocation/index",
+      "style": {
+        "navigationBarTitleText": "迁改工程管理",
+        "navigationBar": {
+          "style": "default"
+        },
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/project/relocation/statistics",
+      "style": {
+        "navigationBarTitleText": "迁改工单统计",
+        "navigationBar": {
+          "style": "default"
+        },
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/project/relocation/create",
+      "style": {
+        "navigationBarTitleText": "创建迁改工单",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/relocation/detail",
+      "style": {
+        "navigationBarTitleText": "隐患工单详情",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/relocation/audit",
+      "style": {
+        "navigationBarTitleText": "隐患工单审核",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/relocation/finish",
+      "style": {
+        "navigationBarTitleText": "上传完工资料",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/relocation/archive-review",
+      "style": {
+        "navigationBarTitleText": "归档审核",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/relocation/upload-drawing",
+      "style": {
+        "navigationBarTitleText": "上传图纸",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/relocation/drawing-review",
+      "style": {
+        "navigationBarTitleText": "图纸审核",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/index",
+      "style": {
+        "navigationBarTitleText": "工程管理",
+        "navigationBar": {
+          "style": "default"
+        },
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/project/legacy-list",
+      "style": {
+        "navigationBarTitleText": "旧版工单列表",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/legacy-detail",
+      "style": {
+        "navigationBarTitleText": "工单详情",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/statistics",
+      "style": {
+        "navigationBarTitleText": "工单统计",
+        "navigationBar": {
+          "style": "default"
+        },
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/project/detail",
+      "style": {
+        "navigationBarTitleText": "工单详情",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/start",
+      "style": {
+        "navigationBarTitleText": "填写开工信息",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/pause-request",
+      "style": {
+        "navigationBarTitleText": "申请暂停/取消",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/judge",
+      "style": {
+        "navigationBarTitleText": "填写稽核意见",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/archive-review",
+      "style": {
+        "navigationBarTitleText": "归档审核",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/finish",
+      "style": {
+        "navigationBarTitleText": "提交完工资料",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/debug-detail",
+      "style": {
+        "navigationBarTitleText": "调试工单详情",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/debug-edit",
+      "style": {
+        "navigationBarTitleText": "编辑调试信息",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/project/debug-list",
+      "style": {
+        "navigationBarTitleText": "调试工单列表",
+        "navigationBar": {
+          "style": "default"
+        },
+        "enablePullDownRefresh": true
+      }
+    },
+    {
       "path": "pages/acceptance/index",
       "style": {
         "navigationBarTitleText": "验收管理",
+        "navigationBar": {
+          "style": "default"
+        },
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/acceptance/edit",
+      "style": {
+        "navigationBarTitleText": "填写验收信息",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/acceptance/detail",
+      "style": {
+        "navigationBarTitleText": "验收单详情",
         "navigationBar": {
           "style": "default"
         }
@@ -274,6 +519,24 @@
       "path": "pages/account/index",
       "style": {
         "navigationBarTitleText": "个人中心",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/account/messages",
+      "style": {
+        "navigationBarTitleText": "消息信箱",
+        "navigationBar": {
+          "style": "default"
+        }
+      }
+    },
+    {
+      "path": "pages/account/push-message",
+      "style": {
+        "navigationBarTitleText": "推送消息",
         "navigationBar": {
           "style": "default"
         }
@@ -306,12 +569,58 @@
         }
       }
     }
-  ],
+  ,{
+    "path": "uni_modules/uni-push-admin/pages/extra/extra",
+    "style": {
+        "h5": {
+            "titleNView": {
+                "type": "transparent"
+            }
+        },
+        "navigationBarTitleText": "push-admin",
+        "navigationStyle": "default"
+    }
+}
+,{
+    "path": "uni_modules/uni-push-admin/pages/log/list",
+    "style": {
+        "h5": {
+            "titleNView": {
+                "type": "transparent"
+            }
+        },
+        "navigationBarTitleText": "推送记录",
+        "navigationStyle": "default"
+    }
+}
+,{
+    "path": "uni_modules/uni-push-admin/pages/log/detail",
+    "style": {
+        "navigationBarTitleText": "推送详情",
+        "navigationStyle": "default"
+    }
+}
+,{
+    "path": "uni_modules/uni-push-admin/pages/sendMessage/sendMessage",
+    "style": {
+        "h5": {
+            "titleNView": {
+                "type": "transparent"
+            }
+        },
+        "navigationBarTitleText": "消息推送",
+        "navigationStyle": "default"
+    }
+}
+],
   "globalStyle": {
     "navigationBarTextStyle": "white",
     "navigationBarTitleText": "工程管理系统",
     "navigationBarBackgroundColor": "#2c3e50",
     "backgroundColor": "#000000",
+    "app-plus": {
+      "userSelect": true
+    },
     "navigationBar": {
       "style": "default"
     }
@@ -321,7 +630,32 @@
     "selectedColor": "#3cc51f",
     "borderStyle": "white",
     "backgroundColor": "#ffffff",
-    "list": []
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "static/home.png",
+        "selectedIconPath": "static/home.png"
+      },
+      {
+        "pagePath": "pages/project/home",
+        "text": "工单",
+        "iconPath": "static/project.png",
+        "selectedIconPath": "static/project.png"
+      },
+      {
+        "pagePath": "pages/warehouse/index",
+        "text": "仓库",
+        "iconPath": "static/Warehouse.png",
+        "selectedIconPath": "static/Warehouse.png"
+      },
+      {
+        "pagePath": "pages/account/index",
+        "text": "个人中心",
+        "iconPath": "static/Personal Center.png",
+        "selectedIconPath": "static/Personal Center.png"
+      }
+    ]
   },
   "uniIdRouter": {},
   "condition": {

@@ -9,30 +9,27 @@
 		</view>
 		
 		<view class="modules-grid">
-			<view class="module-item" @click="handleFunction('category')">
+			<view class="module-item" v-if="canAccessAction('category')" @click="handleFunction('category')">
 				<view class="module-icon">
 					<text class="icon-text">类</text>
 				</view>
 				<text class="module-text">物料品类库</text>
 			</view>
-			<view class="module-item" @click="handleFunction('inventory')">
+			<view
+        class="module-item"
+        v-if="canAccessAction('inventory')"
+        @click="handleFunction('inventory')"
+      >
 				<view class="module-icon">
 					<text class="icon-text">库</text>
 				</view>
 				<text class="module-text">库存管理</text>
 			</view>
-			<view class="module-item" @click="handleFunction('project')">
+			<view class="module-item" v-if="canAccessAction('project')" @click="handleFunction('project')">
 				<view class="module-icon">
 					<text class="icon-text">工</text>
 				</view>
 				<text class="module-text">工程物料管理</text>
-			</view>
-
-			<view class="module-item" @click="handleFunction('personnel')">
-				<view class="module-icon">
-					<text class="icon-text">人</text>
-				</view>
-				<text class="module-text">人员信息维护</text>
 			</view>
 		</view>
     <bottom-nav />
@@ -41,18 +38,70 @@
 
 <script>
 import BottomNav from '../../../components/bottom-nav.vue'
+import {
+  AUTH_DENIED_MESSAGE,
+  getCurrentUserContext,
+  canAccessButton
+} from '../../../utils/auth-permission.js'
 	export default {
     components: { BottomNav },
 		data() {
 			return {
-				title: '仓库系统管理'
+				title: '仓库系统管理',
+        role: '',
+        authContext: null
 			}
 		},
 		onLoad() {
-
+      this.initCurrentRole()
 		},
+    onShow() {
+      this.initCurrentRole()
+    },
 		methods: {
+      initCurrentRole() {
+        try {
+          let current = {}
+          if (typeof uni !== 'undefined' && uni && typeof uni.getStorageSync === 'function') {
+            const curRaw = uni.getStorageSync('current_user')
+            current = curRaw != null ? curRaw : {}
+          } else if (typeof localStorage !== 'undefined') {
+            try {
+              const s = localStorage.getItem('current_user')
+              current = s != null ? JSON.parse(String(s)) : {}
+            } catch (_) {
+              current = {}
+            }
+          }
+          const r0 = (current.role || '').toLowerCase()
+          const r = r0 === 'approver' || r0 === 'approve'
+            ? 'approve'
+            : (r0 === 'manager' || r0 === 'manger'
+              ? 'manger'
+              : (r0 === 'developer' || r0 === 'admin' || r0 === 'develop'
+                ? 'developer'
+                : (r0 === 'admin_2' ? 'admin_2' : r0)))
+          this.role = r.length > 0 ? r : 'developer'
+          this.authContext = getCurrentUserContext(current)
+        } catch (e) {
+          this.role = 'developer'
+          this.authContext = null
+        }
+      },
+      canAccessAction(actionKey) {
+        const ctx = this.authContext || { roles: [], departments: [] }
+        return canAccessButton('/pages/warehouse/management/index.vue', actionKey, ctx)
+      },
 			handleFunction(type) {
+        if (!this.canAccessAction(type)) {
+          if (typeof uni !== 'undefined' && uni && typeof uni.showToast === 'function') {
+            uni.showToast({
+              title: AUTH_DENIED_MESSAGE,
+              icon: 'none'
+            })
+          }
+          return
+        }
 				switch(type) {
 					case 'category':
 						uni.navigateTo({
@@ -67,12 +116,6 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					case 'project':
 						uni.navigateTo({
 							url: '/pages/warehouse/management/project'
-						})
-						break;
-
-					case 'personnel':
-						uni.navigateTo({
-							url: '/pages/warehouse/management/personnel'
 						})
 						break;
 					case 'specialty':
@@ -136,23 +179,24 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	/* 模块容器 */
 	.modules-grid {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-start;
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: stretch;
+		width: 100%;
+		padding: 0 16px;
 	}
 
 	.modules-grid .module-item {
-		flex: none;
-		width: calc((100% - 51px) / 4);
-		margin-right: 17px;
-		margin-bottom: 23px;
+		flex: 1;
+		margin-right: 12px;
+		margin-bottom: 0;
 	}
-
-	.modules-grid .module-item:nth-child(4n) {
+	
+	.modules-grid .module-item:last-child {
 		margin-right: 0;
 	}
 
 	.module-item {
-		width: 100%;
 		min-height: 80px;
 		padding: 8px 4px 2px;
 		display: flex;

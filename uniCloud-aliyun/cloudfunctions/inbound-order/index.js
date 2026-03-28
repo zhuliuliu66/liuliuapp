@@ -1,13 +1,94 @@
 'use strict';
 
 const db = uniCloud.database();
+let uniPush = null;
+try {
+  uniPush = uniCloud.getPushManager({ appId: '__UNI__773152B', name: 'unipush2' });
+  console.log('inbound-order uniPush init success for appId __UNI__773152B');
+} catch (e) {
+  console.error('init uniPush error', e);
+}
+
+async function sendPushToUser(username, title, content, payload) {
+  try {
+    if (!uniPush) {
+      console.error('sendPushToUser skip: uniPush not initialized');
+      return;
+    }
+    const uname = username != null ? String(username).trim() : '';
+    if (!uname) {
+      console.error('sendPushToUser skip: empty username');
+      return;
+    }
+    console.log('sendPushToUser start', uname, title);
+    const usersCol = db.collection('users');
+    const messageCol = db.collection('messages');
+    let user = null;
+    let ures = await usersCol.where({ username: uname, status: 'active' }).limit(1).get();
+    if (ures && Array.isArray(ures.data) && ures.data.length > 0) {
+      user = ures.data[0];
+    } else {
+      ures = await usersCol.where({ name: uname, status: 'active' }).limit(1).get();
+      if (ures && Array.isArray(ures.data) && ures.data.length > 0) {
+        user = ures.data[0];
+      }
+    }
+    if (!user) {
+      console.error('sendPushToUser skip: user not found by username or name', uname);
+      return;
+    }
+    const cid = user && user.pushClientId != null ? String(user.pushClientId).trim() : '';
+    if (!cid) {
+      console.error('sendPushToUser skip: missing pushClientId for user', uname);
+      return;
+    }
+    console.log('sendPushToUser user found', {
+      username: user.username,
+      name: user.name,
+      pushClientId: cid
+    });
+    const now = Date.now();
+    try {
+      await messageCol.add({
+        username: user && user.username ? String(user.username) : '',
+        name: user && user.name ? String(user.name) : '',
+        title: title != null ? String(title) : '',
+        content: content != null ? String(content) : '',
+        type: payload && payload.type ? String(payload.type) : 'inbound',
+        source: 'inbound-order.sendPushToUser',
+        link: payload && payload.url ? String(payload.url) : '',
+        payload: payload || {},
+        status: 'unread',
+        create_time: now
+      });
+    } catch (e) {
+    }
+    const body = {
+      push_clientid: cid,
+      force_notification: true,
+      title: title != null ? String(title) : '',
+      content: content != null ? String(content) : '',
+      payload: payload || {}
+    };
+    console.log('sendPushToUser sending', uname, cid, body);
+    const res = await uniPush.sendMessage(body);
+    console.log('sendPushToUser result', res);
+  } catch (err) {
+    console.error('sendPushToUser error', err);
+  }
+}
 
 exports.main = async (event, context) => {
   const { action, data } = event || {};
-  
+  console.log('inbound-order main start', {
+    action,
+    hasData: !!data,
+    dataKeys: data && typeof data === 'object' ? Object.keys(data) : []
+  });
   try {
     switch (action) {
       case 'create':
+        console.log('inbound-order dispatch create', data);
         return await createInboundOrder(data);
       case 'save_draft':
         return await saveDraftInbound(data);
@@ -16,6 +97,7 @@ exports.main = async (event, context) => {
       case 'detail':
         return await getInboundOrderDetail(data);
       case 'approve':
+        console.log('inbound-order dispatch approve', data);
         return await approveInboundOrder(data);
       case 'reject':
         return await rejectInboundOrder(data);
@@ -59,8 +141,13 @@ exports.main = async (event, context) => {
 
 // 创建入库单
 async function createInboundOrder(data) {
-  const { materials, creator, approver, company, attachments } = data;
-  
+  const { materials, creator, approver, recipient, company, attachments } = data;
+  console.log('createInboundOrder start', {
+    creator,
+    approver,
+    company,
+    materialsCount: Array.isArray(materials) ? materials.length : -1
+  });
   // 验证必要字段
   if (!materials || !Array.isArray(materials) || materials.length === 0) {
     return {
@@ -82,6 +169,12 @@ async function createInboundOrder(data) {
       message: '审批人不能为空'
     };
   }
+  if (!recipient) {
+    return {
+      code: 400,
+      message: '收货人不能为空'
+    };
+  }
   if (!company) {
     return {
       code: 400,
@@ -94,7 +187,28 @@ async function createInboundOrder(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
+  };
+  const getUserRoles = (user) => {
+    const list = [];
+    if (user && Array.isArray(user.roles)) {
+      user.roles.forEach(val => {
+        const nr = normalizeRole(val);
+        if (nr && !list.includes(nr)) {
+          list.push(nr);
+        }
+      });
+    }
+    if (user && user.role != null) {
+      const nr = normalizeRole(user.role);
+      if (nr && !list.includes(nr)) {
+        list.push(nr);
+      }
+    }
+    return list;
   };
   const usersCol = db.collection('users');
   const ures = await usersCol.where({ username: creator, status: 'active' }).get();
@@ -103,17 +217,31 @@ async function createInboundOrder(data) {
   if (String(u.company || '') !== String(company || '')) {
     return { code: 403, message: '创建人公司与单据公司不一致' };
   }
-  const role = normalizeRole(u.role);
-  if (!['in_house', 'manger', 'developer'].includes(role)) {
+  const roles = getUserRoles(u);
+  const canCreate = roles.includes('in_house') || roles.includes('manger') || roles.includes('developer');
+  if (!canCreate) {
     return { code: 403, message: '无权限创建入库单' };
   }
   const dept = String(u.department || data && data.department || '');
+  const rRes = await usersCol.where({ username: recipient, status: 'active' }).get();
+  const rUser = rRes.data && rRes.data[0];
+  if (!rUser) {
+    return { code: 404, message: '收货人不存在' };
+  }
+  if (String(rUser.company || '') !== String(company || '')) {
+    return { code: 403, message: '收货人公司与单据公司不一致' };
+  }
+  const rRoles = getUserRoles(rUser);
+  if (!rRoles.includes('out_house')) {
+    return { code: 403, message: '收货人必须为出库角色账号' };
+  }
   
   const next = await getNextInboundDailyId();
   if (!(next && next.code === 200 && next.data && next.data.id)) {
     return { code: 500, message: '无法生成入库单号' };
   }
   const orderNo = `IN${next.data.id}`;
+  console.log('createInboundOrder got orderNo', orderNo);
   
   // 验证物料编码是否存在于物料品类库
   const materialCodes = materials.map(item => item.materialCode).filter(code => code);
@@ -144,6 +272,7 @@ async function createInboundOrder(data) {
     order_number: orderNo,
     creator: creator,
     approver: approver,
+    recipient: recipient,
     company: company,
     department: dept,
     status: 'pending',
@@ -152,7 +281,26 @@ async function createInboundOrder(data) {
     create_time: createTime,
     update_time: createTime
   });
-  
+  console.log('createInboundOrder db add result', result);
+  try {
+    const payload = {
+      type: 'inbound',
+      orderId: result.id,
+      orderNumber: orderNo,
+      company
+    };
+    if (approver) {
+      console.log('createInboundOrder push approver', approver, payload);
+      await sendPushToUser(
+        approver,
+        '有新的入库单待审批',
+        `入库单${orderNo}已提交，请尽快审批`,
+        payload
+      );
+    }
+  } catch (e) {
+    console.error('createInboundOrder push error', e);
+  }
   return {
     code: 200,
     message: '入库单创建成功',
@@ -176,7 +324,28 @@ async function saveDraftInbound(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
+  };
+  const getUserRoles = (user) => {
+    const list = [];
+    if (user && Array.isArray(user.roles)) {
+      user.roles.forEach(val => {
+        const nr = normalizeRole(val);
+        if (nr && !list.includes(nr)) {
+          list.push(nr);
+        }
+      });
+    }
+    if (user && user.role != null) {
+      const nr = normalizeRole(user.role);
+      if (nr && !list.includes(nr)) {
+        list.push(nr);
+      }
+    }
+    return list;
   };
   const usersCol = db.collection('users');
   const ures = await usersCol.where({ username: creator, status: 'active' }).get();
@@ -185,8 +354,9 @@ async function saveDraftInbound(data) {
   if (String(u.company || '') !== String(company || '')) {
     return { code: 403, message: '创建人公司与单据公司不一致' };
   }
-  const role = normalizeRole(u.role);
-  if (!['in_house', 'manger', 'developer'].includes(role)) {
+  const roles = getUserRoles(u);
+  const canCreate = roles.includes('in_house') || roles.includes('manger') || roles.includes('developer');
+  if (!canCreate) {
     return { code: 403, message: '无权限创建入库草稿' };
   }
   const dept = String(u.department || data && data.department || '');
@@ -330,7 +500,7 @@ async function getInboundOrderDetail(data) {
 // 审批通过入库单
 async function approveInboundOrder(data) {
   const { id, approver, comment } = data;
-  
+  console.log('approveInboundOrder start', { id, approver });
   if (!id) {
     return {
       code: 400,
@@ -353,6 +523,13 @@ async function approveInboundOrder(data) {
   }
   
   const order = orderResult.data[0];
+  console.log('approveInboundOrder order loaded', {
+    orderNo: order.order_number,
+    status: order.status,
+    company: order.company,
+    department: order.department,
+    creator: order.creator
+  });
   if (order.status !== 'pending') {
     return {
       code: 400,
@@ -371,10 +548,27 @@ async function approveInboundOrder(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
   };
-  const role = normalizeRole(u.role);
-  if (!['manger', 'developer'].includes(role)) {
+  const roles = [];
+  if (Array.isArray(u.roles)) {
+    u.roles.forEach(val => {
+      const nr = normalizeRole(val);
+      if (nr && !roles.includes(nr)) {
+        roles.push(nr);
+      }
+    });
+  }
+  if (u.role != null) {
+    const nr = normalizeRole(u.role);
+    if (nr && !roles.includes(nr)) {
+      roles.push(nr);
+    }
+  }
+  if (!roles.includes('manger') && !roles.includes('developer')) {
     return { code: 403, message: '无权限审批入库单' };
   }
   
@@ -399,7 +593,42 @@ async function approveInboundOrder(data) {
     });
     return updateResult;
   }
-  
+  try {
+    const orderNo = order && order.order_number ? String(order.order_number) : '';
+    const company = order && order.company ? String(order.company) : '';
+    const dept = order && order.department ? String(order.department).trim() : '';
+    const creatorUser = order && order.creator ? String(order.creator).trim() : '';
+    const recipientUser = order && order.recipient ? String(order.recipient).trim() : '';
+    const payload = {
+      type: 'inbound',
+      orderId: id,
+      orderNumber: orderNo,
+      company
+    };
+    const notified = new Set();
+    if (creatorUser) {
+      console.log('approveInboundOrder push creator', creatorUser, payload);
+      await sendPushToUser(
+        creatorUser,
+        `入库单${orderNo}已审批通过`,
+        `您提交的${orderNo}已审批通过，特此通知。`,
+        payload
+      );
+      notified.add(creatorUser);
+    }
+    if (recipientUser && !notified.has(recipientUser)) {
+      console.log('approveInboundOrder push recipient', recipientUser, payload);
+      await sendPushToUser(
+        recipientUser,
+        '有新的入库信息',
+        '有新的入库信息，点击查看详情',
+        payload
+      );
+      notified.add(recipientUser);
+    }
+  } catch (e) {
+    console.error('approveInboundOrder push error', e);
+  }
   return {
     code: 200,
     message: '审批通过，库存已更新'
@@ -450,10 +679,27 @@ async function rejectInboundOrder(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
   };
-  const role = normalizeRole(u.role);
-  if (!['manger', 'developer'].includes(role)) {
+  const roles = [];
+  if (Array.isArray(u.roles)) {
+    u.roles.forEach(val => {
+      const nr = normalizeRole(val);
+      if (nr && !roles.includes(nr)) {
+        roles.push(nr);
+      }
+    });
+  }
+  if (u.role != null) {
+    const nr = normalizeRole(u.role);
+    if (nr && !roles.includes(nr)) {
+      roles.push(nr);
+    }
+  }
+  if (!roles.includes('manger') && !roles.includes('developer')) {
     return { code: 403, message: '无权限审批入库单' };
   }
   
@@ -476,10 +722,22 @@ async function rejectInboundOrder(data) {
 async function getApprovers(data) {
   const { company } = data || {};
   const usersCollection = db.collection('users');
-  const where = { role: 'manger', status: 'active' };
-  if (company) where.company = company;
+  const cmd = db.command;
+  const where = {
+    status: 'active'
+  };
+  const andConds = [where];
+  if (company) {
+    andConds.push({ company });
+  }
+  andConds.push(
+    cmd.or([
+      { role: 'manger' },
+      { roles: 'manger' }
+    ])
+  );
   const result = await usersCollection
-    .where(where)
+    .where(cmd.and(andConds))
     .field({
       username: true,
       name: true,
@@ -737,10 +995,27 @@ async function batchDeleteInboundOrders(data) {
     if (r === 'approver' || r === 'approve') return 'approve';
     if (r === 'manager' || r === 'manger') return 'manger';
     if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+    if (r === 'in_house') return 'in_house';
+    if (r === 'out_house') return 'out_house';
+    if (r === 'worker') return 'worker';
     return r;
   };
-  const role = normalizeRole(user.role);
-  if (role !== 'developer') {
+  const roles = [];
+  if (Array.isArray(user.roles)) {
+    user.roles.forEach(val => {
+      const nr = normalizeRole(val);
+      if (nr && !roles.includes(nr)) {
+        roles.push(nr);
+      }
+    });
+  }
+  if (user.role != null) {
+    const nr = normalizeRole(user.role);
+    if (nr && !roles.includes(nr)) {
+      roles.push(nr);
+    }
+  }
+  if (!roles.includes('developer')) {
     return { code: 403, message: '仅开发角色账号可批量删除入库单' };
   }
   const col = db.collection('inbound_orders');

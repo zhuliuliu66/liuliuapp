@@ -39,100 +39,162 @@
         <view class="content">
             <!-- 搜索与编辑工具栏 -->
             <view class="toolbar">
-                <view class="search-container">
-                    <input 
-                        class="search-input" 
-                        v-model="searchKeyword" 
-                        placeholder="输入关键词搜索单据（出库/借料）..." 
-                        @confirm="handleSearch"
-                        confirm-type="search"
-                    />
-                    <view class="search-icon" @click="handleSearch">🔍</view>
+                <view class="search-row">
+                    <view class="search-container">
+                        <view class="search-input-wrapper">
+                            <input 
+                                class="search-input" 
+                                v-model="searchKeyword" 
+                                placeholder="输入关键词搜索单据（出库/借料）..." 
+                                @confirm="handleSearch"
+                                confirm-type="search"
+                            />
+                            <view class="search-icon" @click="handleSearch">🔍</view>
+                        </view>
+                    </view>
+                    <view class="advanced-toggle">
+                        <button class="edit-btn" @click="toggleAdvancedSearch">{{ showAdvancedSearch ? '收起高级搜索' : '高级搜索' }}</button>
+                        <button class="edit-btn" :disabled="exportWorking" @click="toggleExportBatchMode">{{ exportWorking ? '处理中...' : (batchExportMode ? '退出导出选择' : '导出') }}</button>
+                    </view>
+                </view>
+                <view v-if="batchExportMode" class="batch-export-bar">
+                    <button class="batch-export-btn" :disabled="selectAllWorking || exportWorking" @click="selectAllByFilter">
+                        {{ selectAllWorking ? '全选中...' : '全选' }}
+                    </button>
+                    <button class="batch-export-btn" :disabled="exportWorking || selectedExportKeys.length === 0" @click="clearAllSelectedDocs">取消全选</button>
+                    <button class="batch-export-btn" :disabled="exportWorking" @click="invertCurrentPageSelection">反选</button>
+                    <button class="batch-export-btn" :disabled="exportWorking" @click="selectCurrentPageDocs">选择当前页</button>
+                    <button class="batch-export-btn batch-export-confirm-btn" :disabled="exportWorking || selectedExportKeys.length === 0" @click="confirmBatchExport">
+                        {{ exportWorking ? '导出中' : '确定导出' }}
+                    </button>
                 </view>
                 <view class="tab-row">
                     <button :class="['tab-btn', activeTab==='all' ? 'active' : '']" @click="switchTab('all')">全部</button>
                     <button :class="['tab-btn', activeTab==='outbound' ? 'active' : '']" @click="switchTab('outbound')">出库单</button>
                     <button :class="['tab-btn', activeTab==='borrow' ? 'active' : '']" @click="switchTab('borrow')">借料单</button>
                 </view>
-                <view class="advanced-toggle">
-                    <button class="edit-btn" @click="toggleAdvancedSearch">{{ showAdvancedSearch ? '收起高级搜索' : '高级搜索' }}</button>
-                </view>
                 <view v-if="showAdvancedSearch" class="advanced-panel">
                     <view class="advanced-row">
-                        <text class="advanced-label">创建人</text>
-                        <input class="advanced-input" v-model="advCreator" placeholder="输入创建人关键词" />
+                        <text class="advanced-label">创建人员</text>
+                        <input class="advanced-input" v-model="advCreator" placeholder="输入创建人员关键词" />
                     </view>
                     <view class="advanced-row">
-                        <text class="advanced-label">物料</text>
-                        <input class="advanced-input" v-model="advMaterial" placeholder="输入物料名称或编码关键词" />
+                        <text class="advanced-label">物料信息</text>
+                        <input class="advanced-input" v-model="advMaterial" placeholder="输入物料信息关键词" />
                     </view>
-                    <view class="advanced-row">
+                    <view class="advanced-row date-range-row">
                         <text class="advanced-label">创建时间</text>
-                        <picker mode="date" @change="onStartDateChange">
+                        <picker class="date-picker" mode="date" @change="onStartDateChange">
                             <view class="picker-display">{{ (startDate != null && `${startDate}`.length > 0) ? startDate : '开始日期' }}</view>
                         </picker>
                         <text class="advanced-sep">至</text>
-                        <picker mode="date" @change="onEndDateChange">
+                        <picker class="date-picker" mode="date" @change="onEndDateChange">
                             <view class="picker-display">{{ (endDate != null && `${endDate}`.length > 0) ? endDate : '结束日期' }}</view>
                         </picker>
                     </view>
-                    <view class="advanced-row">
-                        <button class="search-adv-btn" @click="handleAdvancedSearch">按条件搜索</button>
-                        <button class="clear-adv-btn" @click="handleClearFilters">清空条件</button>
+                    <view class="advanced-row advanced-actions-row">
+                        <view class="advanced-actions-inner">
+                            <button class="search-adv-btn" @click="handleAdvancedSearch">按条件搜索</button>
+                            <button class="clear-adv-btn" @click="handleClearFilters">清空条件</button>
+                        </view>
                     </view>
                 </view>
             </view>
 
             <!-- 列表表格容器 -->
             <view class="table-container">
-                <!-- 表格头部 -->
-                <view class="table-header">
-                    <view class="header-cell col-2">序号</view>
-                    <view class="header-cell status-col">
-                        <picker mode="selector" :range="statusFilterRange" @change="onStatusFilterChange">
-                            <view class="status-header-filter">
-                                <text>单据状态</text>
-                                <text class="status-filter-arrow">▼</text>
+                <scroll-view class="table-scroll" scroll-x="true" scroll-y="true">
+                    <view class="table-inner">
+                        <!-- 表格头部 -->
+                        <view class="table-header table-row">
+                            <view class="table-cell header-cell col-select" v-if="batchExportMode">
+                                <checkbox :checked="isCurrentPageAllSelected" @click.stop="toggleCurrentPageSelection" />
                             </view>
-                        </picker>
-                    </view>
-                    <view class="header-cell col-3">单据名称</view>
-                    <view class="header-cell col-4">详情查看</view>
-                </view>
+                            <view class="table-cell header-cell col-2">序号</view>
+                            <view class="table-cell header-cell status-col">
+                                <picker mode="selector" :range="statusFilterRange" @change="onStatusFilterChange">
+                                    <view class="status-header-filter">
+                                        <text>单据状态</text>
+                                        <text class="status-filter-arrow">▼</text>
+                                    </view>
+                                </picker>
+                            </view>
+                            <view class="table-cell header-cell col-3">单据名称</view>
+                            <view class="table-cell header-cell col-creator">创建人</view>
+                            <view class="table-cell header-cell col-time">创建时间</view>
+                            <!-- #ifdef H5 -->
+                            <view class="table-cell header-cell col-approver">审批人</view>
+                            <view class="table-cell header-cell col-approve-time">审批时间</view>
+                            <view class="table-cell header-cell col-recipient">领料人</view>
+                            <view class="table-cell header-cell col-recipient-time">领料时间</view>
+                            <!-- #endif -->
+                        </view>
 
-                <!-- 表格内容 -->
-                <scroll-view class="table-content" scroll-y="true" scroll-x="true">
-                    <view :class="['table-row', (index % 2 === 0) ? 'row-even' : 'row-odd']" v-for="(outbound, index) in filteredOutbounds" :key="index">
-                        <view class="table-cell col-2">{{ index + 1 }}</view>
-                        <view class="table-cell status-col">
-                            <text class="status-tag" :class="getApprovalStatusClass(outbound.rawStatus, outbound)">{{ getApprovalStatusText(outbound.rawStatus, outbound) }}</text>
-                        </view>
-                        <view class="table-cell outbound-name-cell col-3" @click="toggleOutboundName(index)">
-                            <text class="outbound-name-text" :class="{ 'expanded': expandedOutbounds.includes(index) }">{{ outbound.outboundName }}</text>
-                        </view>
-                        <view class="table-cell col-4">
-                            <button class="btn-detail" @click="viewDetails(outbound)">详情查看</button>
-                        </view>
-                    </view>
+                        <!-- 表格内容 -->
+                        <view class="table-content">
+                            <view :class="['table-row', (index % 2 === 0) ? 'row-even' : 'row-odd']" v-for="(outbound, index) in filteredOutbounds" :key="index">
+                                <view class="table-cell col-select" v-if="batchExportMode">
+                                    <checkbox :checked="isDocSelected(outbound)" @click.stop="toggleSelectDoc(outbound)" />
+                                </view>
+                                <view class="table-cell col-2">{{ index + 1 }}</view>
+                                <view class="table-cell status-col">
+                                    <text class="status-tag" :class="getApprovalStatusClass(outbound.rawStatus, outbound)">{{ getApprovalStatusText(outbound.rawStatus, outbound) }}</text>
+                                </view>
+                                <view class="table-cell outbound-name-cell col-3" @click="viewDetails(outbound)">
+                                    <text class="outbound-name-text clickable" :class="{ 'expanded': expandedOutbounds.includes(index) }">{{ outbound.outboundName }}</text>
+                                </view>
+                                <view class="table-cell col-creator">
+                                    {{ outbound.creator }}
+                                </view>
+                                <view class="table-cell col-time">
+                                    {{ outbound.createTime }}
+                                </view>
+                                <!-- #ifdef H5 -->
+                                <view class="table-cell col-approver">
+                                    {{ outbound.approver || '-' }}
+                                </view>
+                                <view class="table-cell col-approve-time">
+                                    {{ outbound.approvalTime || '-' }}
+                                </view>
+                                <view class="table-cell col-recipient">
+                                    {{ outbound.recipient || '-' }}
+                                </view>
+                                <view class="table-cell col-recipient-time">
+                                    {{ outbound.recipientTime || '-' }}
+                                </view>
+                                <!-- #endif -->
+                            </view>
 
-                    <!-- 空状态 -->
-                    <view class="empty-state" v-if="filteredOutbounds.length === 0">
-                        <text class="empty-text">{{ searchKeyword ? '未找到匹配的单据' : '暂无单据数据' }}</text>
+                            <!-- 空状态 -->
+                            <view class="empty-state" v-if="filteredOutbounds.length === 0">
+                                <text class="empty-text">{{ searchKeyword ? '未找到匹配的单据' : '暂无单据数据' }}</text>
+                            </view>
+                        </view>
                     </view>
                 </scroll-view>
             </view>
 
             <!-- 分页组件 -->
-            <view class="pagination" v-if="filteredOutbounds.length > 0">
-                <button class="page-btn" :disabled="currentPage === 1" @click="prevPage">上一页</button>
-                <view class="page-info">
-                    <text class="page-text">第 {{ currentPage }} 页 / 共 {{ totalPages }} 页</text>
-                    <text class="total-text">共 {{ totalOutbounds }} 条</text>
+            <view class="pagination-container" v-if="totalPages > 0">
+                <view class="pager">
+                    <button
+                        class="pager-btn"
+                        :disabled="currentPage <= 1"
+                        @click="prevPage"
+                    >
+                        上一页
+                    </button>
+                    <text class="pager-info">
+                        第 {{ currentPage }} / {{ totalPages }} 页（共 {{ totalOutbounds }} 条）
+                    </text>
+                    <button
+                        class="pager-btn"
+                        :disabled="currentPage >= totalPages"
+                        @click="nextPage"
+                    >
+                        下一页
+                    </button>
                 </view>
-                <button class="page-btn" :disabled="currentPage === totalPages" @click="nextPage">下一页</button>
-            </view>
-            <view class="refresh-bar">
-                <button class="refresh-btn" :loading="loading" @click="loadDataByTab">刷新</button>
             </view>
     </view>
     <bottom-nav />
@@ -167,14 +229,506 @@ import BottomNav from '../../../components/bottom-nav.vue'
                 currentPage: 1,
                 pageSize: 10,
                 totalOutbounds: 0,
-                loading: false
+                loading: false,
+                exportWorking: false,
+                batchExportMode: false,
+                selectAllWorking: false,
+                selectedExportKeys: []
             }
         },
-        computed: {},
+        computed: {
+            isCurrentPageAllSelected() {
+                const list = Array.isArray(this.filteredOutbounds) ? this.filteredOutbounds : [];
+                if (!list.length) return false;
+                return list.every((doc) => {
+                    const key = this.getDocSelectionKey(doc);
+                    return key.length > 0 && this.selectedExportKeys.includes(key);
+                });
+            },
+            // 计算总页数
+            totalPages() {
+                return Math.ceil(this.totalOutbounds / this.pageSize);
+            }
+        },
         onLoad() {
             this.loadDataByTab()
         },
+        async onPullDownRefresh() {
+            try {
+                this.currentPage = 1
+                await this.loadDataByTab()
+            } catch (e) {
+            } finally {
+                if (typeof uni !== 'undefined' && uni && typeof uni.stopPullDownRefresh === 'function') {
+                    uni.stopPullDownRefresh()
+                }
+            }
+        },
         methods: {
+            getCurrentUserForExport() {
+                try {
+                    const curRaw = uni.getStorageSync('current_user');
+                    if (curRaw && typeof curRaw === 'object') {
+                        return curRaw;
+                    }
+                } catch (e) {}
+                return {};
+            },
+            normalizeRole(role) {
+                const r0 = String(role || '').trim().toLowerCase();
+                if (r0 === 'approver' || r0 === 'approve') return 'approve';
+                if (r0 === 'manager' || r0 === 'manger') return 'manger';
+                if (r0 === 'developer' || r0 === 'admin' || r0 === 'develop') return 'developer';
+                return r0;
+            },
+            isCurrentUserDeveloper() {
+                const current = this.getCurrentUserForExport();
+                const rolesRaw = Array.isArray(current.roles) ? current.roles : [];
+                const roles = [];
+                rolesRaw.forEach(v => {
+                    const n = this.normalizeRole(v);
+                    if (n && !roles.includes(n)) {
+                        roles.push(n);
+                    }
+                });
+                if (current.role != null) {
+                    const n = this.normalizeRole(current.role);
+                    if (n && !roles.includes(n)) {
+                        roles.push(n);
+                    }
+                }
+                return roles.includes('developer');
+            },
+            filterExportRecordsByPrivacy(list) {
+                if (!Array.isArray(list)) return [];
+                if (this.isCurrentUserDeveloper()) return list;
+                const current = this.getCurrentUserForExport();
+                const username = current && current.username != null ? String(current.username).trim() : '';
+                if (!username) return list;
+                return list.filter((item) => {
+                    if (!item) return false;
+                    const creator = item.creator != null ? String(item.creator).trim() : '';
+                    const recipient = item.recipient != null ? String(item.recipient).trim() : '';
+                    const approver = item.approver != null ? String(item.approver).trim() : '';
+                    const wa = item.warehouse_admin != null ? String(item.warehouse_admin).trim() : '';
+                    return (
+                        (creator && creator === username) ||
+                        (recipient && recipient === username) ||
+                        (approver && approver === username) ||
+                        (wa && wa === username)
+                    );
+                });
+            },
+            filterExportRecordsByStatus(list) {
+                if (!Array.isArray(list)) return [];
+                if (!this.statusFilter) return list;
+                const targetStatus = String(this.statusFilter).trim();
+                if (!targetStatus) return list;
+                return list.filter((item) => {
+                    const s = item && item.status != null ? String(item.status).trim() : '';
+                    return s === targetStatus;
+                });
+            },
+            buildExportListParams(page, pageSize) {
+                const current = this.getCurrentUserForExport();
+                const company = current && current.company != null ? String(current.company) : '';
+                const params = {
+                    page,
+                    pageSize,
+                    adv_creator: this.advCreator.trim(),
+                    adv_material: this.advMaterial.trim(),
+                    company
+                };
+                const keyword = this.searchKeyword ? this.searchKeyword.trim() : '';
+                if (keyword) {
+                    params.keyword = keyword;
+                }
+                if (this.statusFilter) {
+                    params.status = String(this.statusFilter).trim();
+                }
+                if (this.startDate && this.startDate.trim().length > 0) {
+                    params.start_time = new Date(String(this.startDate)).getTime();
+                }
+                if (this.endDate && this.endDate.trim().length > 0) {
+                    params.end_time = new Date(String(this.endDate)).getTime() + 24 * 60 * 60 * 1000 - 1;
+                }
+                return params;
+            },
+            async fetchAllExportIdsByType(docType) {
+                const cloudName = docType === 'borrow' ? 'borrow-order' : 'outbound-order';
+                const pageSize = 200;
+                let page = 1;
+                let total = 0;
+                let keepLoop = true;
+                const idSet = new Set();
+                while (keepLoop) {
+                    const params = this.buildExportListParams(page, pageSize);
+                    const res = await uniCloud.callFunction({
+                        name: cloudName,
+                        data: { action: 'list', data: params }
+                    });
+                    const rr = res && res.result ? res.result : null;
+                    if (!rr || rr.code !== 200) {
+                        const msg = rr && rr.message ? String(rr.message) : '加载导出数据失败';
+                        throw new Error(msg);
+                    }
+                    const data = rr && rr.data ? rr.data : {};
+                    const listRaw = Array.isArray(data.list) ? data.list : [];
+                    total = typeof data.total === 'number' ? data.total : total;
+                    const privacyFiltered = this.filterExportRecordsByPrivacy(listRaw);
+                    const statusFiltered = this.filterExportRecordsByStatus(privacyFiltered);
+                    statusFiltered.forEach((item) => {
+                        const id = item && item._id != null ? String(item._id).trim() : '';
+                        if (id) {
+                            idSet.add(id);
+                        }
+                    });
+                    if (listRaw.length < pageSize) {
+                        keepLoop = false;
+                    } else if (total > 0 && page * pageSize >= total) {
+                        keepLoop = false;
+                    } else {
+                        page += 1;
+                    }
+                    if (page > 500) {
+                        keepLoop = false;
+                    }
+                }
+                return Array.from(idSet);
+            },
+            async fetchAllExportKeysByType(docType) {
+                const ids = await this.fetchAllExportIdsByType(docType);
+                const keys = [];
+                ids.forEach((id) => {
+                    const sid = id != null ? String(id).trim() : '';
+                    if (!sid) return;
+                    keys.push(`${docType}:${sid}`);
+                });
+                return keys;
+            },
+            async downloadZipResult(dataVal, fallbackFilename) {
+                const data = dataVal && typeof dataVal === 'object' ? dataVal : {};
+                let filename = fallbackFilename || `批量导出_${Date.now()}.zip`;
+                let base64 = '';
+                let fileID = '';
+                if (data.filename) filename = String(data.filename);
+                if (data.base64) base64 = String(data.base64);
+                if (data.fileID) fileID = String(data.fileID);
+                if (!base64) {
+                    uni.showToast({ title: '下载数据为空', icon: 'none' });
+                    return;
+                }
+                // #ifdef H5
+                const binary = atob(base64 || '');
+                const len = binary.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+                const blob = new Blob([bytes], { type: 'application/zip' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = filename && filename.length > 0 ? filename : `批量导出_${Date.now()}.zip`;
+                document.body.appendChild(link);
+                link.click();
+                setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 200);
+                // #endif
+                // #ifdef APP-PLUS
+                if (fileID) {
+                    uni.showToast({ title: '正在下载ZIP...', icon: 'none' });
+                    try {
+                        const urlRes = await uniCloud.getTempFileURL({ fileList: [fileID] });
+                        let url = '';
+                        if (urlRes && urlRes.fileList && urlRes.fileList.length > 0) {
+                            const item = urlRes.fileList[0];
+                            url = item.tempFileURL || item.url || '';
+                        }
+                        if (!url) {
+                            uni.showToast({ title: '获取文件地址失败', icon: 'none' });
+                            return;
+                        }
+                        uni.downloadFile({
+                            url,
+                            success: (dlRes) => {
+                                if (dlRes.statusCode === 200) {
+                                    uni.openDocument({
+                                        filePath: dlRes.tempFilePath,
+                                        showMenu: true,
+                                        fail: () => {
+                                            uni.showToast({ title: '打开ZIP失败', icon: 'none' });
+                                        }
+                                    });
+                                } else {
+                                    uni.showToast({ title: '下载失败', icon: 'none' });
+                                }
+                            },
+                            fail: () => {
+                                uni.showToast({ title: '下载失败', icon: 'none' });
+                            }
+                        });
+                    } catch (e) {
+                        uni.showToast({ title: 'APP下载失败', icon: 'none' });
+                    }
+                } else {
+                    uni.showToast({ title: 'APP未提供文件ID', icon: 'none' });
+                }
+                // #endif
+                // #ifndef H5
+                // #ifndef APP-PLUS
+                uni.showToast({ title: '当前端暂不支持下载，请在H5或APP端使用', icon: 'none' });
+                // #endif
+                // #endif
+            },
+            async submitAsyncExportTask(outboundIdsInput, borrowIdsInput) {
+                const outboundIds = Array.isArray(outboundIdsInput)
+                    ? outboundIdsInput.map(v => String(v || '').trim()).filter(v => v)
+                    : [];
+                const borrowIds = Array.isArray(borrowIdsInput)
+                    ? borrowIdsInput.map(v => String(v || '').trim()).filter(v => v)
+                    : [];
+                if (!outboundIds.length && !borrowIds.length) {
+                    uni.showToast({ title: '没有可导出的单据', icon: 'none' });
+                    return false;
+                }
+                const current = this.getCurrentUserForExport();
+                const username = current && current.username != null ? String(current.username).trim() : '';
+                if (!username) {
+                    uni.showToast({ title: '未获取到当前用户账号', icon: 'none' });
+                    return false;
+                }
+                const res = await uniCloud.callFunction({
+                    name: 'outbound-order',
+                    data: {
+                        action: 'create_async_export_task',
+                        data: {
+                            outbound_ids: outboundIds,
+                            borrow_ids: borrowIds,
+                            username
+                        }
+                    }
+                });
+                const rr = res && res.result ? res.result : null;
+                if (!rr || rr.code !== 200) {
+                    const msg = rr && rr.message ? String(rr.message) : '提交导出任务失败';
+                    uni.showToast({ title: msg, icon: 'none' });
+                    return false;
+                }
+                return true;
+            },
+            getDocSelectionKey(doc) {
+                if (!doc) return '';
+                const id = doc.id != null ? String(doc.id).trim() : '';
+                const tp = doc._docType != null ? String(doc._docType).trim() : '';
+                if (!id || !tp) return '';
+                return `${tp}:${id}`;
+            },
+            isDocSelected(doc) {
+                const key = this.getDocSelectionKey(doc);
+                return key.length > 0 && this.selectedExportKeys.includes(key);
+            },
+            toggleSelectDoc(doc) {
+                if (!this.batchExportMode) return;
+                const key = this.getDocSelectionKey(doc);
+                if (!key) return;
+                const list = Array.isArray(this.selectedExportKeys) ? this.selectedExportKeys.slice() : [];
+                const idx = list.indexOf(key);
+                if (idx >= 0) {
+                    list.splice(idx, 1);
+                } else {
+                    list.push(key);
+                }
+                this.selectedExportKeys = list;
+            },
+            selectCurrentPageDocs() {
+                if (!this.batchExportMode) return;
+                const pageKeys = [];
+                const list = Array.isArray(this.filteredOutbounds) ? this.filteredOutbounds : [];
+                list.forEach((doc) => {
+                    const key = this.getDocSelectionKey(doc);
+                    if (key) pageKeys.push(key);
+                });
+                if (!pageKeys.length) {
+                    uni.showToast({ title: '当前页没有可选单据', icon: 'none' });
+                    return;
+                }
+                const set = new Set(Array.isArray(this.selectedExportKeys) ? this.selectedExportKeys : []);
+                pageKeys.forEach((k) => set.add(k));
+                this.selectedExportKeys = Array.from(set);
+                uni.showToast({ title: `已选择当前页 ${pageKeys.length} 条`, icon: 'none' });
+            },
+            toggleCurrentPageSelection() {
+                if (this.isCurrentPageAllSelected) {
+                    const pageSet = new Set();
+                    const list = Array.isArray(this.filteredOutbounds) ? this.filteredOutbounds : [];
+                    list.forEach((doc) => {
+                        const key = this.getDocSelectionKey(doc);
+                        if (key) pageSet.add(key);
+                    });
+                    this.selectedExportKeys = (Array.isArray(this.selectedExportKeys) ? this.selectedExportKeys : []).filter((k) => !pageSet.has(k));
+                    return;
+                }
+                this.selectCurrentPageDocs();
+            },
+            clearAllSelectedDocs() {
+                if (!this.batchExportMode || this.exportWorking) return;
+                if (!Array.isArray(this.selectedExportKeys) || this.selectedExportKeys.length === 0) {
+                    uni.showToast({ title: '当前没有已选单据', icon: 'none' });
+                    return;
+                }
+                this.selectedExportKeys = [];
+                uni.showToast({ title: '已取消全选', icon: 'none' });
+            },
+            invertCurrentPageSelection() {
+                if (!this.batchExportMode || this.exportWorking) return;
+                const list = Array.isArray(this.filteredOutbounds) ? this.filteredOutbounds : [];
+                if (!list.length) {
+                    uni.showToast({ title: '当前页没有可选单据', icon: 'none' });
+                    return;
+                }
+                const selectedSet = new Set(Array.isArray(this.selectedExportKeys) ? this.selectedExportKeys : []);
+                let changed = 0;
+                list.forEach((doc) => {
+                    const key = this.getDocSelectionKey(doc);
+                    if (!key) return;
+                    if (selectedSet.has(key)) {
+                        selectedSet.delete(key);
+                    } else {
+                        selectedSet.add(key);
+                    }
+                    changed += 1;
+                });
+                this.selectedExportKeys = Array.from(selectedSet);
+                uni.showToast({ title: `已反选 ${changed} 条`, icon: 'none' });
+            },
+            async selectAllByFilter() {
+                if (!this.batchExportMode || this.selectAllWorking || this.exportWorking) return;
+                this.selectAllWorking = true;
+                uni.showLoading({ title: '正在加载全量...' });
+                try {
+                    const tab = this.activeTab;
+                    let keys = [];
+                    if (tab === 'outbound') {
+                        keys = await this.fetchAllExportKeysByType('outbound');
+                    } else if (tab === 'borrow') {
+                        keys = await this.fetchAllExportKeysByType('borrow');
+                    } else {
+                        const [a, b] = await Promise.all([
+                            this.fetchAllExportKeysByType('outbound'),
+                            this.fetchAllExportKeysByType('borrow')
+                        ]);
+                        keys = [...a, ...b];
+                    }
+                    if (!keys.length) {
+                        uni.showToast({ title: '没有可导出的单据', icon: 'none' });
+                        return;
+                    }
+                    this.selectedExportKeys = Array.from(new Set(keys));
+                    uni.showToast({ title: `已全选 ${this.selectedExportKeys.length} 条`, icon: 'none' });
+                } catch (e) {
+                    const msg = e && e.message ? String(e.message) : '全选失败';
+                    uni.showToast({ title: msg, icon: 'none' });
+                } finally {
+                    uni.hideLoading();
+                    this.selectAllWorking = false;
+                }
+            },
+            toggleExportBatchMode() {
+                if (this.exportWorking || this.selectAllWorking) return;
+                if (this.batchExportMode) {
+                    this.batchExportMode = false;
+                    this.selectedExportKeys = [];
+                    return;
+                }
+                this.batchExportMode = true;
+                this.selectedExportKeys = [];
+            },
+            async confirmBatchExport() {
+                if (this.exportWorking) return;
+                const keys = Array.isArray(this.selectedExportKeys) ? this.selectedExportKeys.slice() : [];
+                if (!keys.length) {
+                    uni.showToast({ title: '请先选择要导出的单据', icon: 'none' });
+                    return;
+                }
+                const outboundIds = [];
+                const borrowIds = [];
+                keys.forEach((key) => {
+                    const raw = key != null ? String(key) : '';
+                    const parts = raw.split(':');
+                    if (parts.length < 2) return;
+                    const tp = String(parts[0] || '').trim();
+                    const id = parts.slice(1).join(':').trim();
+                    if (!id) return;
+                    if (tp === 'borrow') {
+                        borrowIds.push(id);
+                    } else if (tp === 'outbound') {
+                        outboundIds.push(id);
+                    }
+                });
+                if (!outboundIds.length && !borrowIds.length) {
+                    uni.showToast({ title: '未识别到可导出的单据', icon: 'none' });
+                    return;
+                }
+                this.exportWorking = true;
+                uni.showLoading({ title: '正在提交...' });
+                try {
+                    const ok = await this.submitAsyncExportTask(outboundIds, borrowIds);
+                    if (!ok) return;
+                    this.batchExportMode = false;
+                    this.selectedExportKeys = [];
+                    uni.showToast({ title: '后台导出已提交，请到消息信箱下载', icon: 'none' });
+                } catch (e) {
+                    const msg = e && e.message ? String(e.message) : '提交导出任务失败';
+                    uni.showToast({ title: msg, icon: 'none' });
+                } finally {
+                    uni.hideLoading();
+                    this.exportWorking = false;
+                }
+            },
+            async handleBatchExportByFilter() {
+                if (this.exportWorking) return;
+                this.exportWorking = true;
+                uni.showLoading({ title: '正在提交...' });
+                try {
+                    const tab = this.activeTab;
+                    if (tab === 'outbound') {
+                        const ids = await this.fetchAllExportIdsByType('outbound');
+                        if (!ids.length) {
+                            uni.showToast({ title: '没有可导出的出库单', icon: 'none' });
+                            return;
+                        }
+                        const ok = await this.submitAsyncExportTask(ids, []);
+                        if (!ok) return;
+                        uni.showToast({ title: '后台导出已提交，请到消息信箱下载', icon: 'none' });
+                        return;
+                    }
+                    if (tab === 'borrow') {
+                        const ids = await this.fetchAllExportIdsByType('borrow');
+                        if (!ids.length) {
+                            uni.showToast({ title: '没有可导出的借料单', icon: 'none' });
+                            return;
+                        }
+                        const ok = await this.submitAsyncExportTask([], ids);
+                        if (!ok) return;
+                        uni.showToast({ title: '后台导出已提交，请到消息信箱下载', icon: 'none' });
+                        return;
+                    }
+                    const [outboundIds, borrowIds] = await Promise.all([
+                        this.fetchAllExportIdsByType('outbound'),
+                        this.fetchAllExportIdsByType('borrow')
+                    ]);
+                    if (!outboundIds.length && !borrowIds.length) {
+                        uni.showToast({ title: '没有可导出的单据', icon: 'none' });
+                        return;
+                    }
+                    const ok = await this.submitAsyncExportTask(outboundIds, borrowIds);
+                    if (!ok) return;
+                    uni.showToast({ title: '后台导出已提交，请到消息信箱下载', icon: 'none' });
+                } catch (e) {
+                    const msg = e && e.message ? String(e.message) : '提交导出任务失败';
+                    uni.showToast({ title: msg, icon: 'none' });
+                } finally {
+                    uni.hideLoading();
+                    this.exportWorking = false;
+                }
+            },
             handleFunction(type) {
                 switch(type) {
                     case 'create':
@@ -200,7 +754,6 @@ import BottomNav from '../../../components/bottom-nav.vue'
                     const params = {
                         page: this.currentPage,
                         pageSize: this.pageSize,
-                        keyword: this.searchKeyword.trim(),
                         adv_creator: this.advCreator.trim(),
                         adv_material: this.advMaterial.trim(),
                         company
@@ -232,6 +785,8 @@ import BottomNav from '../../../components/bottom-nav.vue'
                             });
                             const warehouseNames = Array.from(warehouseSet).join('、');
                             const recipient = item && item.recipient != null ? String(item.recipient) : '';
+                            const purpose = item && item.purpose != null ? String(item.purpose).trim() : '';
+                            const department = item && item.department != null ? String(item.department).trim() : '';
                             let outboundName;
                             if (item.status === 'draft') {
                                 outboundName = this.formatTime(item.create_time) + ' 提交的草稿';
@@ -250,6 +805,38 @@ import BottomNav from '../../../components/bottom-nav.vue'
                                     .join(' ')
                                 : '';
                             const approvalComment = item.approval_comment != null ? `${item.approval_comment}` : '';
+                            const recipientTimeTs = item && (item.actual_date || item.outbound_confirm_time) ? (item.actual_date || item.outbound_confirm_time) : '';
+                            const creator = item && item.creator != null ? String(item.creator) : '';
+                            const approver = item && item.approver != null ? String(item.approver) : '';
+                            const warehouseAdmin = item && item.warehouse_admin != null ? String(item.warehouse_admin) : '';
+                            const keywords = [];
+                            if (orderNo) keywords.push(orderNo);
+                            if (outboundName) keywords.push(outboundName);
+                            if (warehouseNames) keywords.push(warehouseNames);
+                            if (recipient) keywords.push(recipient);
+                            if (projectName) keywords.push(projectName);
+                            if (projectKeywords) keywords.push(projectKeywords);
+                            if (purpose) keywords.push(purpose);
+                            if (department) keywords.push(department);
+                            if (creator) keywords.push(creator);
+                            if (approver) keywords.push(approver);
+                            if (warehouseAdmin) keywords.push(warehouseAdmin);
+                            materials.forEach(m => {
+                                if (!m) return;
+                                const mc1 = m.material_code != null ? String(m.material_code).trim() : '';
+                                const mc2 = m.materialCode != null ? String(m.materialCode).trim() : '';
+                                const codeVal = mc1 || mc2;
+                                const mn1 = m.material_name != null ? String(m.material_name).trim() : '';
+                                const mn2 = m.materialName != null ? String(m.materialName).trim() : '';
+                                const nameVal = mn1 || mn2;
+                                const sp1 = m.specification != null ? String(m.specification).trim() : '';
+                                const sp2 = m.spec != null ? String(m.spec).trim() : '';
+                                const specVal = sp1 || sp2;
+                                if (codeVal) keywords.push(codeVal);
+                                if (nameVal) keywords.push(nameVal);
+                                if (specVal) keywords.push(specVal);
+                            });
+                            const searchText = keywords.join(' ').toLowerCase();
                             return {
                                 id: item._id,
                                 outboundName: outboundName || orderNo,
@@ -260,13 +847,15 @@ import BottomNav from '../../../components/bottom-nav.vue'
                                 creator: item.creator,
                                 approver: item.approver,
                                 approvalTime: item.approval_time ? this.formatTime(item.approval_time) : '',
+                                recipientTime: recipientTimeTs ? this.formatTime(recipientTimeTs) : '',
                                 approvalComment,
                                 materials,
                                 recipient,
                                 rawStatus: item.status,
-                                warehouse_admin: item.warehouse_admin || '',
+                                warehouse_admin: warehouseAdmin,
                                 written_off: !!item.written_off,
-                                _docType: 'outbound'
+                                _docType: 'outbound',
+                                searchText
                             }
                         })
 
@@ -317,7 +906,6 @@ import BottomNav from '../../../components/bottom-nav.vue'
                     const params = {
                         page: this.currentPage,
                         pageSize: this.pageSize,
-                        keyword: this.searchKeyword.trim(),
                         adv_creator: this.advCreator.trim(),
                         adv_material: this.advMaterial.trim(),
                         company
@@ -349,6 +937,8 @@ import BottomNav from '../../../components/bottom-nav.vue'
                             });
                             const warehouseNames = Array.from(warehouseSet).join('、');
                             const recipient = item && item.recipient != null ? String(item.recipient) : '';
+                            const purpose = item && item.purpose != null ? String(item.purpose).trim() : '';
+                            const department = item && item.department != null ? String(item.department).trim() : '';
                             let outboundName;
                             if (item.status === 'draft') {
                                 outboundName = this.formatTime(item.create_time) + ' 提交的草稿';
@@ -359,21 +949,56 @@ import BottomNav from '../../../components/bottom-nav.vue'
                                 if (recipient) parts.push(recipient);
                                 outboundName = parts.join(' ');
                             }
+                            const projectName = item && item.project_name != null ? String(item.project_name).trim() : '';
+                            const recipientTimeTs = item && (item.actual_date || item.outbound_confirm_time) ? (item.actual_date || item.outbound_confirm_time) : '';
+                            const creator = item && item.creator != null ? String(item.creator) : '';
+                            const approver = item && item.approver != null ? String(item.approver) : '';
+                            const warehouseAdmin = item && item.warehouse_admin != null ? String(item.warehouse_admin) : '';
+                            const keywords = [];
+                            if (orderNo) keywords.push(orderNo);
+                            if (outboundName) keywords.push(outboundName);
+                            if (warehouseNames) keywords.push(warehouseNames);
+                            if (recipient) keywords.push(recipient);
+                            if (projectName) keywords.push(projectName);
+                            if (purpose) keywords.push(purpose);
+                            if (department) keywords.push(department);
+                            if (creator) keywords.push(creator);
+                            if (approver) keywords.push(approver);
+                            if (warehouseAdmin) keywords.push(warehouseAdmin);
+                            materials.forEach(m => {
+                                if (!m) return;
+                                const mc1 = m.material_code != null ? String(m.material_code).trim() : '';
+                                const mc2 = m.materialCode != null ? String(m.materialCode).trim() : '';
+                                const codeVal = mc1 || mc2;
+                                const mn1 = m.material_name != null ? String(m.material_name).trim() : '';
+                                const mn2 = m.materialName != null ? String(m.materialName).trim() : '';
+                                const nameVal = mn1 || mn2;
+                                const sp1 = m.specification != null ? String(m.specification).trim() : '';
+                                const sp2 = m.spec != null ? String(m.spec).trim() : '';
+                                const specVal = sp1 || sp2;
+                                if (codeVal) keywords.push(codeVal);
+                                if (nameVal) keywords.push(nameVal);
+                                if (specVal) keywords.push(specVal);
+                            });
+                            const searchText = keywords.join(' ').toLowerCase();
                             return {
                                 id: item._id,
                                 outboundName: outboundName || orderNo,
-                                projectName: '',
+                                projectName,
                                 projectKeywords: '',
                                 createTime: this.formatTime(item.create_time),
                                 status: this.getStatusText(item.status),
                                 creator: item.creator,
                                 approver: item.approver,
+                                approvalTime: item.approval_time ? this.formatTime(item.approval_time) : '',
+                                recipientTime: recipientTimeTs ? this.formatTime(recipientTimeTs) : '',
                                 materials,
                                 recipient,
                                 rawStatus: item.status,
                                 _docType: 'borrow',
-                                warehouse_admin: item.warehouse_admin || '',
-                                written_off: !!item.written_off
+                                warehouse_admin: warehouseAdmin,
+                                written_off: !!item.written_off,
+                                searchText
                             }
                         })
 
@@ -447,7 +1072,6 @@ import BottomNav from '../../../components/bottom-nav.vue'
                     const params = {
                         page: this.currentPage,
                         pageSize: this.pageSize,
-                        keyword: this.searchKeyword.trim(),
                         adv_creator: this.advCreator.trim(),
                         adv_material: this.advMaterial.trim(),
                         company
@@ -487,6 +1111,8 @@ import BottomNav from '../../../components/bottom-nav.vue'
                         });
                         const warehouseNames = Array.from(warehouseSet).join('、');
                         const recipient = item && item.recipient != null ? String(item.recipient) : '';
+                        const purpose = item && item.purpose != null ? String(item.purpose).trim() : '';
+                        const department = item && item.department != null ? String(item.department).trim() : '';
                         let outboundName;
                         if (item.status === 'draft') {
                             outboundName = this.formatTime(item.create_time) + ' 提交的草稿';
@@ -504,6 +1130,38 @@ import BottomNav from '../../../components/bottom-nav.vue'
                                 .filter(x => x.length > 0)
                                 .join(' ')
                             : '';
+                        const recipientTimeTs = item && (item.actual_date || item.outbound_confirm_time) ? (item.actual_date || item.outbound_confirm_time) : '';
+                        const creator = item && item.creator != null ? String(item.creator) : '';
+                        const approver = item && item.approver != null ? String(item.approver) : '';
+                        const warehouseAdmin = item && item.warehouse_admin != null ? String(item.warehouse_admin) : '';
+                        const keywords = [];
+                        if (orderNo) keywords.push(orderNo);
+                        if (outboundName) keywords.push(outboundName);
+                        if (warehouseNames) keywords.push(warehouseNames);
+                        if (recipient) keywords.push(recipient);
+                        if (projectName) keywords.push(projectName);
+                        if (projectKeywords) keywords.push(projectKeywords);
+                        if (purpose) keywords.push(purpose);
+                        if (department) keywords.push(department);
+                        if (creator) keywords.push(creator);
+                        if (approver) keywords.push(approver);
+                        if (warehouseAdmin) keywords.push(warehouseAdmin);
+                        materials.forEach(m => {
+                            if (!m) return;
+                            const mc1 = m.material_code != null ? String(m.material_code).trim() : '';
+                            const mc2 = m.materialCode != null ? String(m.materialCode).trim() : '';
+                            const codeVal = mc1 || mc2;
+                            const mn1 = m.material_name != null ? String(m.material_name).trim() : '';
+                            const mn2 = m.materialName != null ? String(m.materialName).trim() : '';
+                            const nameVal = mn1 || mn2;
+                            const sp1 = m.specification != null ? String(m.specification).trim() : '';
+                            const sp2 = m.spec != null ? String(m.spec).trim() : '';
+                            const specVal = sp1 || sp2;
+                            if (codeVal) keywords.push(codeVal);
+                            if (nameVal) keywords.push(nameVal);
+                            if (specVal) keywords.push(specVal);
+                        });
+                        const searchText = keywords.join(' ').toLowerCase();
                         return {
                             id: item._id,
                             outboundName: outboundName || orderNo,
@@ -514,13 +1172,15 @@ import BottomNav from '../../../components/bottom-nav.vue'
                             creator: item.creator,
                             approver: item.approver,
                             approvalTime: item.approval_time ? this.formatTime(item.approval_time) : '',
+                            recipientTime: recipientTimeTs ? this.formatTime(recipientTimeTs) : '',
                             approvalComment: item.approval_comment,
                             materials,
                             recipient,
                             rawStatus: item.status,
                             _docType: 'outbound',
-                            warehouse_admin: item.warehouse_admin || '',
-                            written_off: !!item.written_off
+                            warehouse_admin: warehouseAdmin,
+                            written_off: !!item.written_off,
+                            searchText
                         }
                     });
 
@@ -536,6 +1196,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
                         });
                         const warehouseNames = Array.from(warehouseSet).join('、');
                         const recipient = item && item.recipient != null ? String(item.recipient) : '';
+                        const purpose = item && item.purpose != null ? String(item.purpose).trim() : '';
+                        const department = item && item.department != null ? String(item.department).trim() : '';
+                        const recipientTimeTs = item && (item.actual_date || item.outbound_confirm_time) ? (item.actual_date || item.outbound_confirm_time) : '';
                         let outboundName;
                         if (item.status === 'draft') {
                             outboundName = this.formatTime(item.create_time) + ' 提交的草稿';
@@ -546,21 +1209,55 @@ import BottomNav from '../../../components/bottom-nav.vue'
                             if (recipient) parts.push(recipient);
                             outboundName = parts.join(' ');
                         }
+                        const projectName = item && item.project_name != null ? String(item.project_name).trim() : '';
+                        const creator = item && item.creator != null ? String(item.creator) : '';
+                        const approver = item && item.approver != null ? String(item.approver) : '';
+                        const warehouseAdmin = item && item.warehouse_admin != null ? String(item.warehouse_admin) : '';
+                        const keywords = [];
+                        if (orderNo) keywords.push(orderNo);
+                        if (outboundName) keywords.push(outboundName);
+                        if (warehouseNames) keywords.push(warehouseNames);
+                        if (recipient) keywords.push(recipient);
+                        if (projectName) keywords.push(projectName);
+                        if (purpose) keywords.push(purpose);
+                        if (department) keywords.push(department);
+                        if (creator) keywords.push(creator);
+                        if (approver) keywords.push(approver);
+                        if (warehouseAdmin) keywords.push(warehouseAdmin);
+                        materials.forEach(m => {
+                            if (!m) return;
+                            const mc1 = m.material_code != null ? String(m.material_code).trim() : '';
+                            const mc2 = m.materialCode != null ? String(m.materialCode).trim() : '';
+                            const codeVal = mc1 || mc2;
+                            const mn1 = m.material_name != null ? String(m.material_name).trim() : '';
+                            const mn2 = m.materialName != null ? String(m.materialName).trim() : '';
+                            const nameVal = mn1 || mn2;
+                            const sp1 = m.specification != null ? String(m.specification).trim() : '';
+                            const sp2 = m.spec != null ? String(m.spec).trim() : '';
+                            const specVal = sp1 || sp2;
+                            if (codeVal) keywords.push(codeVal);
+                            if (nameVal) keywords.push(nameVal);
+                            if (specVal) keywords.push(specVal);
+                        });
+                        const searchText = keywords.join(' ').toLowerCase();
                         return {
                             id: item._id,
                             outboundName: outboundName || orderNo,
-                            projectName: '',
+                            projectName,
                             projectKeywords: '',
                             createTime: this.formatTime(item.create_time),
                             status: this.getStatusText(item.status),
                             creator: item.creator,
                             approver: item.approver,
+                            approvalTime: item.approval_time ? this.formatTime(item.approval_time) : '',
+                            recipientTime: recipientTimeTs ? this.formatTime(recipientTimeTs) : '',
                             materials,
                             recipient,
                             rawStatus: item.status,
                             _docType: 'borrow',
-                            warehouse_admin: item.warehouse_admin || '',
-                            written_off: !!item.written_off
+                            warehouse_admin: warehouseAdmin,
+                            written_off: !!item.written_off,
+                            searchText
                         }
                     });
 
@@ -593,6 +1290,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
             switchTab(tab) {
                 if (this.activeTab !== tab) {
                     this.activeTab = tab;
+                    this.selectedExportKeys = [];
                     this.loadDataByTab();
                 }
             },
@@ -600,6 +1298,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
             // 搜索功能
             handleSearch() {
                 this.currentPage = 1;
+                if (this.batchExportMode) {
+                    this.selectedExportKeys = [];
+                }
                 this.loadDataByTab();
             },
 
@@ -611,6 +1312,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
             // 高级搜索
             handleAdvancedSearch() {
                 this.currentPage = 1;
+                if (this.batchExportMode) {
+                    this.selectedExportKeys = [];
+                }
                 this.loadDataByTab();
             },
             
@@ -623,6 +1327,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
                 this.statusFilterIndex = 0;
                 this.statusFilter = '';
                 this.currentPage = 1;
+                if (this.batchExportMode) {
+                    this.selectedExportKeys = [];
+                }
                 this.loadDataByTab();
             },
             
@@ -633,15 +1340,32 @@ import BottomNav from '../../../components/bottom-nav.vue'
                 try {
                     const curRaw = uni.getStorageSync('current_user');
                     const current = curRaw != null ? curRaw : {};
-                    const r0 = (current.role || '').toLowerCase();
-                    const r = r0 === 'approver' || r0 === 'approve'
-                        ? 'approve'
-                        : (r0 === 'manager' || r0 === 'manger'
-                            ? 'manger'
-                            : (r0 === 'developer' || r0 === 'admin' || r0 === 'develop'
-                                ? 'developer'
-                                : r0));
-                    roleNorm = r;
+                    const rolesRaw = Array.isArray(current.roles) ? current.roles : [];
+                    const normalizedRoles = [];
+                    const addRole = (val) => {
+                        const r0 = (val || '').toLowerCase();
+                        let r = r0 === 'approver' || r0 === 'approve'
+                            ? 'approve'
+                            : (r0 === 'manager' || r0 === 'manger'
+                                ? 'manger'
+                                : (r0 === 'developer' || r0 === 'admin' || r0 === 'develop'
+                                    ? 'developer'
+                                    : r0));
+                        if (r && !normalizedRoles.includes(r)) {
+                            normalizedRoles.push(r);
+                        }
+                    };
+                    rolesRaw.forEach(v => addRole(v));
+                    if (current.role) {
+                        addRole(current.role);
+                    }
+                    if (normalizedRoles.includes('developer')) {
+                        roleNorm = 'developer';
+                    } else if (normalizedRoles.length > 0) {
+                        roleNorm = normalizedRoles[0];
+                    } else {
+                        roleNorm = '';
+                    }
                     if (current.username != null) {
                         username = String(current.username).trim();
                     }
@@ -665,7 +1389,17 @@ import BottomNav from '../../../components/bottom-nav.vue'
             },
             
             applyStatusFilter() {
-                const baseList = this.applyPrivacyFilter(this.outbounds);
+                const allList = this.applyPrivacyFilter(this.outbounds);
+                const keywordRaw = this.searchKeyword ? this.searchKeyword.trim() : '';
+                let baseList = allList;
+                if (keywordRaw) {
+                    const kw = keywordRaw.toLowerCase();
+                    baseList = allList.filter(item => {
+                        if (!item) return false;
+                        const text = (item.searchText || item.outboundName || '').toLowerCase();
+                        return text.includes(kw);
+                    });
+                }
                 if (!this.statusFilter) {
                     this.filteredOutbounds = baseList;
                     this.totalOutbounds = baseList.length;
@@ -690,6 +1424,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
                 this.statusFilterIndex = index;
                 this.statusFilter = this.statusFilterValues[index] || '';
                 this.applyStatusFilter();
+                if (this.batchExportMode) {
+                    this.selectedExportKeys = [];
+                }
             },
             
             // 日期选择器事件
@@ -723,6 +1460,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
             prevPage() {
                 if (this.currentPage > 1) {
                     this.currentPage--;
+                    if (this.batchExportMode) {
+                        this.selectedExportKeys = [];
+                    }
                     this.loadDataByTab(false);
                 }
             },
@@ -730,6 +1470,9 @@ import BottomNav from '../../../components/bottom-nav.vue'
             nextPage() {
                 if (this.currentPage < this.totalPages) {
                     this.currentPage++;
+                    if (this.batchExportMode) {
+                        this.selectedExportKeys = [];
+                    }
                     this.loadDataByTab(false);
                 }
             },
@@ -869,7 +1612,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 }
 
 .system-title {
-    font-size: 28px;
+    font-size: 25px;
     font-weight: 700;
     color: #2c3e50;
     margin-bottom: 8px;
@@ -878,7 +1621,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 }
 
 .title-underline {
-    width: 80px;
+    width: 110px;
     height: 4px;
     background: linear-gradient(90deg, #4e73df, #00b4d8);
     border-radius: 2px;
@@ -957,7 +1700,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 
 /* 内容区域样式（参照入库页面） */
 .content {
-    padding: 4rpx 10rpx 10rpx;
+    padding: 4rpx 0 10rpx;
     margin-top: 0;
     width: 100%;
 }
@@ -969,17 +1712,75 @@ import BottomNav from '../../../components/bottom-nav.vue'
     margin-bottom: 10px;
 }
 
-.search-container {
+.search-row {
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    width: calc(100% - 50px);
+    margin: 0 25px 10px;
+    box-sizing: border-box;
+}
+
+.toolbar .search-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    margin-right: 8px;
+}
+
+.search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
     width: 100%;
-    margin-bottom: 10px;
+}
+
+.search-input-wrapper .search-input {
+    width: 100%;
+    height: 32px;
+    padding: 0 32px 0 10px;
+    line-height: 32px;
+    box-sizing: border-box;
+}
+
+.search-input-wrapper .search-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-left: 0;
+}
+
+.toolbar .advanced-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-left: 5px;
+    margin-bottom: 0;
+}
+
+.edit-btn {
+    padding: 0;
+    border: 1px solid #4a90e2;
+    background-color: #4a90e2;
+    font-size: 10px;
+    height: 32px;
+    border-radius: 4px;
+    color: #ffffff;
+}
+
+.search-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
 }
 
 .search-input {
-    width: 250px;
+    flex: 1;
+    width: auto;
     max-width: 100%;
     padding: 20rpx 60rpx 20rpx 20rpx;
     border: 2rpx solid #ddd;
@@ -1030,7 +1831,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 }
 
 .advanced-toggle {
-    margin-bottom: 10px;
+    margin-bottom: 24px;
 }
 
 .edit-btn {
@@ -1043,9 +1844,58 @@ import BottomNav from '../../../components/bottom-nav.vue'
     color: #333;
 }
 
+.toolbar .advanced-toggle .edit-btn {
+    padding: 0 2px;
+    border-color: #4a90e2;
+    background-color: #4a90e2;
+    color: #ffffff;
+}
+
+.toolbar .advanced-toggle .edit-btn + .edit-btn {
+    margin-left: 6px;
+}
+
+.batch-export-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 10px;
+}
+
+.batch-export-btn {
+    width: 80px;
+    min-width: 80px;
+    max-width: 80px;
+    height: 27px;
+    line-height: 27px;
+    padding: 0;
+    border: 1px solid #4a90e2;
+    background-color: #4a90e2;
+    color: #ffffff;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    display: block;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.batch-export-btn[disabled] {
+    border-color: #cccccc;
+    background-color: #e0e0e0;
+    color: #999999;
+}
+
+.batch-export-confirm-btn {
+    border-color: #2f8f2f;
+    background-color: #2f8f2f;
+    color: #ffffff;
+}
+
 .advanced-panel {
     background-color: #f8f9fa;
-    padding: 15px;
+    padding: 10px;
     border-radius: 8px;
     margin-bottom: 15px;
 }
@@ -1054,6 +1904,17 @@ import BottomNav from '../../../components/bottom-nav.vue'
     display: flex;
     align-items: center;
     margin-bottom: 10px;
+}
+
+.advanced-actions-row {
+    justify-content: center;
+}
+
+.advanced-actions-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
 }
 
 .advanced-label {
@@ -1069,6 +1930,17 @@ import BottomNav from '../../../components/bottom-nav.vue'
     border: 1px solid #ddd;
     border-radius: 4px;
     font-size: 14px;
+}
+
+.date-range-row .date-picker {
+    flex: 1;
+    min-width: 0;
+}
+
+.date-range-row .picker-display {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .picker-display {
@@ -1088,11 +1960,14 @@ import BottomNav from '../../../components/bottom-nav.vue'
 }
 
 .search-adv-btn, .clear-adv-btn {
-    padding: 8px 15px;
+    height: 30px;
+    line-height: 30px;
+    padding: 0 15px;
     border: none;
     border-radius: 4px;
-    font-size: 14px;
-    margin-right: 10px;
+    font-size: 13px;
+    margin: 0;
+    flex: 0 0 auto;
 }
 
 .search-adv-btn {
@@ -1106,36 +1981,48 @@ import BottomNav from '../../../components/bottom-nav.vue'
 }
 
 /* 表格样式（参照入库页面） */
+/* #ifndef H5 */
 .table-container {
-    width: 350px;
-    max-width: 100%;
-    margin: 0 auto;
+    width: calc(100% - 6px);
+    max-width: 350px;
+    margin: 0 auto 20px;
     border: 1px solid #e0e0e0;
     border-radius: 8px;
     overflow: hidden;
-    margin-bottom: 20px;
+    box-sizing: border-box;
+}
+/* #endif */
+
+/* #ifdef H5 */
+.table-container {
+    width: 70vw;
+    min-width: 70vw;
+    max-width: 70vw;
+    margin: 0 auto 20px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+/* #endif */
+
+.table-scroll {
+    width: 100%;
+}
+
+.table-inner {
+    min-width: 510px;
 }
 
 .table-header {
     display: flex;
-    background-color: #f5f5f5;
-    border-bottom: 1px solid #e0e0e0;
 }
 
 .header-cell {
-    padding: 0 8px;
-    text-align: center;
     font-weight: bold;
-    font-size: 12px;
-    border-right: 1px solid #e0e0e0;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.header-cell:last-child {
-    border-right: none;
+    font-size: 10px;
+    background-color: #f5f5f5;
+    border: 0;
 }
 
 .col-1 {
@@ -1144,24 +2031,122 @@ import BottomNav from '../../../components/bottom-nav.vue'
 }
 
 .col-2 {
-    width: 35px;
-    flex: 0 0 35px;
+    width: 20px;
+    flex: 0 0 20px;
 }
 
 .col-3 {
-    width: 100px;
-    flex: 0 0 100px;
+    width: 229px;
+    flex: 0 0 229px;
 }
 
-.col-4 {
+.col-creator {
     width: 60px;
     flex: 0 0 60px;
 }
 
-.status-col {
-    width: 75px;
-    flex: 0 0 75px;
+.col-time {
+    width: 115px;
+    flex: 0 0 115px;
 }
+
+.col-approver {
+    width: 70px;
+    flex: 0 0 70px;
+}
+
+.col-approve-time {
+    width: 140px;
+    flex: 0 0 140px;
+}
+
+.col-recipient {
+    width: 70px;
+    flex: 0 0 70px;
+}
+
+.col-recipient-time {
+    width: 140px;
+    flex: 0 0 140px;
+}
+
+.status-col {
+    width: 45px;
+    flex: 0 0 45px;
+}
+
+.col-select {
+    width: 32px;
+    flex: 0 0 32px;
+    padding: 0;
+}
+
+/* #ifdef H5 */
+.table-inner {
+    width: 100%;
+    min-width: 100%;
+}
+
+.col-2 {
+    width: 6%;
+    flex: 0 0 6%;
+}
+
+.status-col {
+    width: 8%;
+    flex: 0 0 8%;
+}
+
+.col-3 {
+    width: 20%;
+    flex: 0 0 20%;
+}
+
+.col-creator {
+    width: 5%;
+    flex: 0 0 5%;
+}
+
+.col-time {
+    width: 15%;
+    flex: 0 0 15%;
+}
+
+.col-approver {
+    width: 8%;
+    flex: 0 0 8%;
+}
+
+.col-approve-time {
+    width: 15%;
+    flex: 0 0 15%;
+}
+
+.col-recipient {
+    width: 8%;
+    flex: 0 0 8%;
+}
+
+.col-recipient-time {
+    width: 15%;
+    flex: 0 0 15%;
+}
+
+.header-cell,
+.table-cell {
+    box-sizing: border-box;
+}
+
+.search-row {
+    width: 50vw;
+    margin: 0 auto 10px;
+}
+
+.toolbar .search-container {
+    flex: 0 0 50%;
+    max-width: 50%;
+}
+/* #endif */
 
 .table-content {
     max-height: 600rpx;
@@ -1169,50 +2154,67 @@ import BottomNav from '../../../components/bottom-nav.vue'
 
 .table-row {
     display: flex;
-    border-bottom: 1px solid #f0f0f0;
 }
 
 .row-even {
-    background-color: #fafafa;
+    background-color: transparent;
 }
 
 .row-odd {
-    background-color: #ffffff;
+    background-color: transparent;
 }
 
 .table-cell {
     padding: 0 8px;
     text-align: center;
     font-size: 11px;
-    border-right: 1px solid #f0f0f0;
     display: flex;
     justify-content: center;
     align-items: center;
     word-break: break-all;
     height: 32px;
+    border: 0;
 }
 
-.table-cell:last-child {
-    border-right: none;
+/* 数据行的上边框（包含第一行，与表头之间也有横线） */
+.table-content .table-row .table-cell {
+    border-top: 1px solid #e0e0e0;
+}
+
+/* 同一行中单元格之间的竖线 */
+.table-cell + .table-cell {
+    border-left: 1px solid #e0e0e0;
+}
+
+/* 斑马纹 */
+.row-even .table-cell {
+    background-color: #f8f9fa;
+}
+
+.row-odd .table-cell {
+    background-color: #ffffff;
 }
 
 .outbound-name-cell {
     cursor: pointer;
     justify-content: flex-start;
-    padding-left: 20rpx;
 }
 
 .outbound-name-text {
+    display: inline-block;
     white-space: nowrap;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 100%;
-    display: inline-block;
+    margin-left: 12rpx;
 }
 
 .outbound-name-text.expanded {
-    white-space: normal;
-    word-break: break-all;
+    white-space: nowrap;
+}
+
+.outbound-name-text.clickable {
+    color: #4a90e2;
 }
 
 .btn-detail {
@@ -1292,41 +2294,49 @@ import BottomNav from '../../../components/bottom-nav.vue'
 }
 
 /* 分页样式 */
-.pagination {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 20px;
+.pagination-container {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e9ecef;
+    padding: 8px 10px;
+    margin-top: 4px;
+    margin-bottom: 60px;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
 }
 
-.page-btn {
-    padding: 8px 15px;
-    background-color: #4e73df;
-    color: white;
-    border: none;
+.pager {
+    margin-top: 12px;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.pager-btn {
+    min-width: 80px;
+    height: 30px;
+    line-height: 30px;
+    margin: 0 8px;
+    padding: 0 12px;
     border-radius: 4px;
+    border: 1px solid #4e73df;
+    background-color: #4e73df;
+    color: #ffffff;
     font-size: 14px;
 }
 
-.page-btn[disabled] {
-    background-color: #cccccc;
-    color: #666666;
+.pager-btn[disabled] {
+    border-color: #cccccc;
+    background-color: #eaeaea;
+    color: #999999;
 }
 
-.page-info {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.page-text {
+.pager-info {
     font-size: 14px;
-    color: #495057;
-    margin-bottom: 4px;
-}
-
-.total-text {
-    font-size: 12px;
-    color: #6c757d;
+    color: #333333;
 }
 </style>

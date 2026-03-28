@@ -337,6 +337,7 @@ export default {
           diff: 0,
           ratio: 0,
           pass: null,
+          projectDetails: [],
           remark: '',
           showMaterialOptions: false
         }
@@ -427,6 +428,7 @@ export default {
           diff: 0,
           ratio: 0,
           pass: null,
+          projectDetails: [],
           remark,
           showMaterialOptions: false
         })
@@ -686,17 +688,27 @@ export default {
       }
       let total = 0
       const nameSet = new Set()
+      const detailMap = new Map()
       selectedIds.forEach(id => {
         const it = items.find(x => this.getProjectItemId(x) === id)
         if (!it) return
         const qRaw = it && it.completedQuantity != null ? it.completedQuantity : 0
         const qNum = Number(qRaw)
-        if (!isNaN(qNum) && qNum > 0) {
-          total += qNum
+        if (isNaN(qNum) || qNum <= 0) {
+          return
         }
         const pn = it && it.projectName != null ? String(it.projectName).trim() : ''
-        if (pn.length > 0) {
-          nameSet.add(pn)
+        if (!pn) {
+          return
+        }
+        total += qNum
+        nameSet.add(pn)
+        const key = pn.toLowerCase()
+        const existing = detailMap.get(key)
+        if (existing) {
+          existing.quantity += qNum
+        } else {
+          detailMap.set(key, { projectName: pn, quantity: qNum })
         }
       })
       const row = this.tableData[idx] || {}
@@ -706,6 +718,7 @@ export default {
       this.tableData[idx].diff = 0
       this.tableData[idx].ratio = 0
       this.tableData[idx].pass = null
+      this.tableData[idx].projectDetails = Array.from(detailMap.values())
       this.canSubmit = false
       this.closeProjectModal()
     },
@@ -1436,8 +1449,8 @@ export default {
           }).filter(n => n.length > 0))
           const projectTitle = Array.from(namesSet).join('+')
 
-          const compositionDetails = rows.map(r => {
-            const projectName = r && r.projectName != null ? String(r.projectName) : ''
+          const compositionDetails = []
+          rows.forEach(r => {
             const materialCode = r && r.materialCode != null ? String(r.materialCode) : ''
             const materialName = r && r.materialName != null ? String(r.materialName) : ''
             const specification = r && r.specification != null ? String(r.specification) : ''
@@ -1445,15 +1458,40 @@ export default {
             const remark = r && r.remark != null ? String(r.remark) : ''
             const qtyRaw = r && r.quantity != null ? r.quantity : 0
             const qtyNum = Number(qtyRaw)
-            const quantity = isNaN(qtyNum) ? 0 : qtyNum
-            return {
-              projectName,
-              materialCode,
-              materialName,
-              specification,
-              unit,
-              quantity,
-              remark
+            const baseQuantity = isNaN(qtyNum) ? 0 : qtyNum
+            const details = Array.isArray(r && r.projectDetails) ? r.projectDetails : null
+            if (details && details.length > 0) {
+              details.forEach(d => {
+                const pn = d && d.projectName != null ? String(d.projectName) : ''
+                const dqRaw = d && d.quantity != null ? d.quantity : 0
+                const dqNum = Number(dqRaw)
+                const dq = isNaN(dqNum) ? 0 : dqNum
+                const projectName = pn
+                if (String(projectName).trim().length === 0) return
+                if (!(dq > 0)) return
+                compositionDetails.push({
+                  projectName,
+                  materialCode,
+                  materialName,
+                  specification,
+                  unit,
+                  quantity: dq,
+                  remark
+                })
+              })
+            } else {
+              const projectName = r && r.projectName != null ? String(r.projectName) : ''
+              if (String(projectName).trim().length === 0) return
+              if (!(baseQuantity > 0)) return
+              compositionDetails.push({
+                projectName,
+                materialCode,
+                materialName,
+                specification,
+                unit,
+                quantity: baseQuantity,
+                remark
+              })
             }
           })
 

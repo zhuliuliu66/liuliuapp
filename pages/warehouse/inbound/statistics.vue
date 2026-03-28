@@ -289,6 +289,16 @@ export default {
     this.initMonthlyData();
     this.loadChartData();
   },
+  async onPullDownRefresh() {
+    try {
+      await this.loadChartData();
+    } catch (e) {
+    } finally {
+      if (typeof uni !== 'undefined' && uni && typeof uni.stopPullDownRefresh === 'function') {
+        uni.stopPullDownRefresh();
+      }
+    }
+  },
   methods: {
     onChartTypeChange(index) {
       if (index === this.currentTypeIndex) {

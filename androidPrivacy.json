@@ -1,0 +1,38 @@
+{
+  "version": "1",
+  "prompt": "template",
+  "title": "服务协议和隐私政策",
+  "message": "感谢您使用本应用！我们非常重视您的个人信息和隐私保护。<br/><br/>在使用本应用前，请您充分阅读并理解《<a href=\"static/service-agreement.html\">服务协议</a>》和《<a href=\"static/privacy-policy.html\">隐私政策</a>》的全部条款，特别是其中关于：收集的个人信息类型及用途、可能接入的第三方服务、信息保存期限及保护措施、以及您对个人信息的查询、更正、删除和注销账号等权利的条款。<br/><br/>为向您提供稳定的服务并改进产品体验，本应用在运行期间可能会收集设备信息（如设备型号、操作系统版本）、日志信息等必要数据，用于保障应用的安全运行和统计分析。<br/><br/>本应用基于DCloud uni-app(5+ App/Wap2App)开发，运行期间需要收集您的设备唯一识别码（如IMEI/android ID/DEVICE_ID/IDFA、SIM 卡 IMSI 信息、OAID 等）以提供统计分析服务，并通过应用启动数据及异常错误日志分析改进性能和用户体验，详情请参阅《<a href=\"https://dcloud.io/license/appprivacy.html\">DCloud App引擎隐私政策</a>》。<br/><br/>如您不同意上述内容，将无法继续使用本应用的完整功能。",
+  "buttonAccept": "同意并继续",
+  "buttonRefuse": "不同意并退出应用",
+  "hrefLoader": "default",
+  "backToExit": true,
+  "disagreeMode": {
+    "support": false,
+    "loadNativePlugins": true,
+    "visitorEntry": false,
+    "showAlways": true
+  },
+  "second": {
+    "title": "确认拒绝服务协议和隐私政策",
+    "message": "您选择了拒绝《服务协议》和《隐私政策》。为保障您的个人信息安全和合法权益，在您未同意前，我们无法为您提供完整服务。是否确认拒绝并退出应用？",
+    "buttonAccept": "仍然拒绝并退出",
+    "buttonRefuse": "返回重新查看协议"
+  },
+  "styles": {
+    "backgroundColor": "#FFFFFF",
+    "borderRadius": 12,
+    "title": {
+      "color": "#333333"
+    },
+    "buttonAccept": {
+      "color": "#007AFF"
+    },
+    "buttonRefuse": {
+      "color": "#666666"
+    },
+    "buttonVisitor": {
+      "color": "#007AFF"
+    }
+  }
+}

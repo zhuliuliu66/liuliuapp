@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <view class="container">
     <view class="header">
       <text class="title">出库单详情</text>
@@ -137,6 +137,12 @@
       <button class="btn success" v-if="getOrderStatus(order) === 'approved' && canComplete" @click="complete">确认出库</button>
       <button class="btn cancel" v-if="getOrderStatus(order) === 'approved' && canComplete" @click="cancel">取消出库</button>
       <button class="btn danger" v-if="canDeleteDraft" @click="deleteDraft">删除草稿</button>
+      <!-- #ifdef MP-WEIXIN -->
+      <button class="btn primary" open-type="share">分享</button>
+      <!-- #endif -->
+      <!-- #ifdef APP-PLUS -->
+      <button class="btn primary" @click="handleAppShareOutbound">分享</button>
+      <!-- #endif -->
     </view>
     <bottom-nav />
   </view>
@@ -161,6 +167,16 @@ export default {
     this.id = options && options.id ? options.id : '';
     this.loadDetail();
   },
+  onShareAppMessage() {
+    const order = this.order || {}
+    const id = this.id || order._id || ''
+    const num = this.getOrderNumber(order)
+    const title = num ? `出库单：${num}` : '出库单详情'
+    return {
+      title,
+      path: '/pages/warehouse/outbound/detail?id=' + encodeURIComponent(id)
+    }
+  },
   methods: {
     getOrderNumber(order) {
       if (order == null) return '';
@@ -177,13 +193,17 @@ export default {
       if (s === 'pending') return '待审批';
       if (s === 'approved') return '待出库';
       if (s === 'completed') return '已出库';
-      return '待审批';
+      if (s === 'rejected') return '已拒绝';
+      if (s === 'canceled') return '已取消';
+      return '未知状态';
     },
     materialStatusClass(st) {
       const s = st != null ? String(st) : '';
       if (s === 'pending') return 'status-pending';
       if (s === 'approved') return 'status-confirm';
       if (s === 'completed') return 'status-outbound';
+      if (s === 'rejected') return 'status-rejected';
+      if (s === 'canceled') return 'status-canceled';
       return '';
     },
     getStatusClass(st) {
@@ -448,6 +468,54 @@ export default {
       }
     },
     goBack() { uni.navigateBack(); },
+    handleAppShareOutbound() {
+      if (typeof uni === 'undefined' || !uni || typeof uni.share !== 'function') {
+        if (typeof uni !== 'undefined' && uni && typeof uni.showToast === 'function') {
+          uni.showToast({
+            title: '当前端不支持分享',
+            icon: 'none'
+          });
+        }
+        return;
+      }
+      const order = this.order || {};
+      const id = this.id || order._id || '';
+      if (!id) {
+        uni.showToast({
+          title: '缺少出库单ID，无法分享',
+          icon: 'none'
+        });
+        return;
+      }
+      const num = this.getOrderNumber(order);
+      const status = this.statusLabel(order.status);
+      const parts = [];
+      if (num) parts.push(num);
+      if (status) parts.push(status);
+      const summary = parts.length ? '出库单：' + parts.join(' - ') : '出库单详情';
+      const imageUrl = 'https://img-cdn-qiniu.dcloud.net.cn/uniapp/images/uni@2x.png';
+      const base = 'https://static-mp-7d898714-5e3c-4cee-bbb9-a73144e7f440.next.bspapp.com/uni-universallinks/__UNI__773152B/';
+      const href = base + '?type=outbound&id=' + encodeURIComponent(id);
+      uni.share({
+        provider: 'weixin',
+        scene: 'WXSceneSession',
+        type: 0,
+        href,
+        imageUrl,
+        title: summary,
+        summary,
+        success() {},
+        fail(e) {
+          if (typeof uni !== 'undefined' && uni && typeof uni.showToast === 'function') {
+            const msg = e && e.errMsg ? String(e.errMsg) : '分享失败';
+            uni.showToast({
+              title: msg,
+              icon: 'none'
+            });
+          }
+        }
+      });
+    },
     openPdfPreview() {
       const st = this.order && this.order.status ? String(this.order.status) : '';
       if (st !== 'completed') {
@@ -891,4 +959,35 @@ export default {
 .table-comp .th.unit, .table-comp .td.unit { min-width: 40px; max-width: 40px; width: 40px; }
 .table-comp .th.qty, .table-comp .td.qty { min-width: 60px; max-width: 60px; width: 60px; }
 .table-comp .th.remark, .table-comp .td.remark { min-width: 40px; max-width: 40px; width: 40px; }
+
+/* #ifdef H5 */
+.table-scroll {
+  width: 70vw;
+  max-width: 70vw;
+  margin: 0 auto;
+}
+
+.table,
+.table.table-comp {
+  width: 100%;
+  min-width: 100%;
+}
+
+.th.idx, .td.idx { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+.th.wh, .td.wh { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+.th.code, .td.code { width: 15%; min-width: 15%; max-width: 15%; flex: 0 0 15%; }
+.th.name, .td.name { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+.th.spec, .td.spec { width: 15%; min-width: 15%; max-width: 15%; flex: 0 0 15%; }
+.th.unit, .td.unit { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+.th.qty, .td.qty { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+
+.table-comp .th.idx, .table-comp .td.idx { width: 5%; min-width: 5%; max-width: 5%; flex: 0 0 5%; }
+.table-comp .th.project, .table-comp .td.project { width: 30%; min-width: 30%; max-width: 30%; flex: 0 0 30%; }
+.table-comp .th.code, .table-comp .td.code { width: 15%; min-width: 15%; max-width: 15%; flex: 0 0 15%; }
+.table-comp .th.name, .table-comp .td.name { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+.table-comp .th.spec, .table-comp .td.spec { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+.table-comp .th.unit, .table-comp .td.unit { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+.table-comp .th.qty, .table-comp .td.qty { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+.table-comp .th.remark, .table-comp .td.remark { width: 10%; min-width: 10%; max-width: 10%; flex: 0 0 10%; }
+/* #endif */
 </style>

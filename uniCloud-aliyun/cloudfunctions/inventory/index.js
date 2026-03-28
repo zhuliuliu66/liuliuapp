@@ -38,6 +38,8 @@ exports.main = async (event, context) => {
         return await cleanupUnusedInventoryFields(event);
       case 'backfillCompany':
         return await backfillCompany(event);
+      case 'parseInventoryExcel':
+        return await parseInventoryExcel(event);
       default:
         return {
           code: 400,
@@ -200,10 +202,13 @@ async function cleanDuplicateInventory(event) {
 
 // 获取库存列表
 async function getInventoryList(event) {
-  const { pageSize = 10, page = 1, pageNum = 1, warehouse, keyword, getAllData = false, company, department } = event;
+  const { pageSize = 10, page = 1, pageNum = 1, warehouse, keyword, getAllData = false, company, department, role } = event;
   const currentPage = page || pageNum; // 兼容两种参数名
   
   let query = collection;
+  const roleLower = role != null ? String(role).trim().toLowerCase() : '';
+  const isDebugger = roleLower === 'debugger';
+  const hiddenMaterialNamesForDebugger = ['通信光缆', '光分配架', '光缆交接箱'];
   
   const where = {};
   if (warehouse) {
@@ -232,6 +237,18 @@ async function getInventoryList(event) {
       { material_code: new RegExp(keyword, 'i') },
       { warehouse: new RegExp(keyword, 'i') }
     ];
+  }
+  if (isDebugger) {
+    const materialCategoryCollection = db.collection('material_category');
+    const hiddenCodeRes = await materialCategoryCollection.where({
+      name: db.command.in(hiddenMaterialNamesForDebugger)
+    }).get();
+    const hiddenCodes = Array.isArray(hiddenCodeRes.data)
+      ? [...new Set(hiddenCodeRes.data.map(item => item && item.code ? String(item.code).trim() : '').filter(Boolean))]
+      : [];
+    if (hiddenCodes.length > 0) {
+      where.material_code = db.command.nin(hiddenCodes);
+    }
   }
   
   if (Object.keys(where).length > 0) {
@@ -758,6 +775,132 @@ async function getInventoryByMaterialCode(event) {
     return {
       code: 500,
       message: '查询库存失败: ' + error.message,
+      data: null
+    };
+  }
+}
+
+async function parseInventoryExcel(event) {
+  const { fileBase64, filename } = event || {};
+  if (!fileBase64) {
+    return {
+      code: 400,
+      message: '缺少Excel文件内容',
+      data: null
+    };
+  }
+  let ExcelJS;
+  try {
+    ExcelJS = require('exceljs');
+  } catch (e) {
+    return {
+      code: 500,
+      message: '服务器缺少 exceljs 依赖，请在云函数依赖中添加',
+      data: null,
+      error: e.message
+    };
+  }
+  try {
+    const workbook = new ExcelJS.Workbook();
+    const buffer = Buffer.from(fileBase64, 'base64');
+    await workbook.xlsx.load(buffer);
+    const sheet = workbook.worksheets[0];
+    if (!sheet) {
+      return {
+        code: 400,
+        message: 'Excel中未找到工作表',
+        data: null
+      };
+    }
+    const expectedHeaders = ['序号', '仓库名称', '物料编码', '物料名称', '规格型号', '单位', '数量'];
+    const headerRow = sheet.getRow(1);
+    const headers = [];
+    for (let i = 1; i <= expectedHeaders.length; i++) {
+      const cell = headerRow.getCell(i);
+      let text = '';
+      const v = cell.value;
+      if (v && typeof v === 'object' && v.text != null) {
+        text = String(v.text).trim();
+      } else if (v != null) {
+        text = String(v).trim();
+      }
+      headers.push(text);
+    }
+    const normalize = function(s) {
+      if (s == null) return '';
+      const str = String(s).trim();
+      const fullWidthReplaced = str.replace(/[\uFF01-\uFF5E]/g, function(ch) {
+        return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+      });
+      return fullWidthReplaced.replace(/\s+/g, '');
+    };
+    const normalizedExpected = expectedHeaders.map(normalize);
+    const normalizedActual = headers.map(normalize);
+    let headerOk = true;
+    for (let i = 0; i < normalizedExpected.length; i++) {
+      if (normalizedActual[i] !== normalizedExpected[i]) {
+        headerOk = false;
+        break;
+      }
+    }
+    if (!headerOk) {
+      return {
+        code: 400,
+        message: 'Excel表头格式不正确。\n期望表头: ' + expectedHeaders.join(', ') + '\n实际表头: ' + headers.join(', ') + '\n\n请确认 Excel 文件的表头与模板完全一致。',
+        data: null
+      };
+    }
+    const items = [];
+    const lastRow = sheet.lastRow ? sheet.lastRow.number : sheet.rowCount;
+    for (let rowNumber = 2; rowNumber <= lastRow; rowNumber++) {
+      const row = sheet.getRow(rowNumber);
+      const values = [];
+      for (let i = 1; i <= expectedHeaders.length; i++) {
+        const cell = row.getCell(i);
+        let text = '';
+        const v = cell.value;
+        if (v && typeof v === 'object' && v.text != null) {
+          text = String(v.text).trim();
+        } else if (v != null) {
+          text = String(v).trim();
+        }
+        values.push(text);
+      }
+      const hasValue = values.some(function(v) {
+        return v != null && String(v).trim().length > 0;
+      });
+      if (!hasValue) {
+        continue;
+      }
+      const warehouse = values[1] || '';
+      const code = values[2] || '';
+      const name = values[3] || '';
+      const spec = values[4] || '';
+      const unit = values[5] || '';
+      const qtyStr = values[6] || '';
+      const qtyNum = parseInt(qtyStr, 10);
+      const quantity = isNaN(qtyNum) ? 0 : qtyNum;
+      items.push({
+        warehouse,
+        code,
+        name,
+        specification: spec,
+        unit,
+        quantity
+      });
+    }
+    return {
+      code: 200,
+      message: '解析成功',
+      data: {
+        items
+      }
+    };
+  } catch (error) {
+    console.error('解析库存Excel失败:', error);
+    return {
+      code: 500,
+      message: '解析Excel失败: ' + error.message,
       data: null
     };
   }

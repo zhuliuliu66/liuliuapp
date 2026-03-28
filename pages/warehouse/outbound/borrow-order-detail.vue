@@ -173,6 +173,12 @@
       >
         取消出库
       </button>
+      <!-- #ifdef MP-WEIXIN -->
+      <button class="btn primary" open-type="share">分享</button>
+      <!-- #endif -->
+      <!-- #ifdef APP-PLUS -->
+      <button class="btn primary" @click="handleAppShareBorrow">分享</button>
+      <!-- #endif -->
     </view>
     <bottom-nav />
   </view>
@@ -202,6 +208,16 @@ export default {
       window.removeEventListener('message', this.handlePreviewDownloadMessage);
     }
     // #endif
+  },
+  onShareAppMessage() {
+    const d: any = this.detail || {}
+    const id = this.id || d._id || ''
+    const num = d && d.order_number ? String(d.order_number) : ''
+    const title = num ? `借料单：${num}` : '借料单详情'
+    return {
+      title,
+      path: '/pages/warehouse/outbound/borrow-order-detail?id=' + encodeURIComponent(id)
+    }
   },
   computed: {
     warehouseDisplay() {
@@ -283,7 +299,9 @@ export default {
       if (s === 'approved' && !writtenOff) return '待出库'
       if (s === 'approved' && writtenOff) return '已出库'
       if (s === 'completed') return '已出库'
-      return '待审批'
+      if (s === 'rejected') return '已拒绝'
+      if (s === 'canceled') return '已取消'
+      return '未知状态'
     },
     materialStatusClass() {
       const d = this.detail || {}
@@ -292,6 +310,8 @@ export default {
       if (s === 'pending') return 'status-pending'
       if (s === 'approved' && !writtenOff) return 'status-confirm'
       if ((s === 'approved' && writtenOff) || s === 'completed') return 'status-outbound'
+      if (s === 'rejected') return 'status-rejected'
+      if (s === 'canceled') return 'status-canceled'
       return ''
     },
     statusClass() {
@@ -718,6 +738,55 @@ export default {
     },
     goBack() {
       uni.navigateBack()
+    },
+    handleAppShareBorrow() {
+      if (typeof uni === 'undefined' || !uni || typeof uni.share !== 'function') {
+        if (typeof uni !== 'undefined' && uni && typeof uni.showToast === 'function') {
+          uni.showToast({
+            title: '当前端不支持分享',
+            icon: 'none'
+          })
+        }
+        return
+      }
+      const d: any = this.detail || {}
+      const id = this.id || (d && (d._id || d.id)) || ''
+      if (!id) {
+        uni.showToast({
+          title: '缺少借料单ID，无法分享',
+          icon: 'none'
+        })
+        return
+      }
+      const num = d && d.order_number ? String(d.order_number) : ''
+      const status = this.statusLabel(d.status)
+      const parts: string[] = []
+      if (num) parts.push(num)
+      if (status) parts.push(status)
+      const summary = parts.length ? '借料单：' + parts.join(' - ') : '借料单详情'
+      const imageUrl = 'https://img-cdn-qiniu.dcloud.net.cn/uniapp/images/uni@2x.png'
+      const base =
+        'https://static-mp-7d898714-5e3c-4cee-bbb9-a73144e7f440.next.bspapp.com/uni-universallinks/__UNI__773152B/'
+      const href = base + '?type=borrow&id=' + encodeURIComponent(id)
+      uni.share({
+        provider: 'weixin',
+        scene: 'WXSceneSession',
+        type: 0,
+        href,
+        imageUrl,
+        title: summary,
+        summary,
+        success() {},
+        fail(e: any) {
+          if (typeof uni !== 'undefined' && uni && typeof uni.showToast === 'function') {
+            const msg = e && e.errMsg ? String(e.errMsg) : '分享失败'
+            uni.showToast({
+              title: msg,
+              icon: 'none'
+            })
+          }
+        }
+      })
     }
   }
 }

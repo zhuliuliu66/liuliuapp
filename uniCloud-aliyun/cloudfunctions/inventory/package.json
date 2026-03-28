@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "库存管理云函数",
   "main": "index.js",
-  "dependencies": {},
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  },
   "author": "",
   "license": "ISC"
 }

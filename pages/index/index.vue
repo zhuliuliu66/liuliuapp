@@ -41,15 +41,11 @@
 				</view>
 			</view>
 		</view>
-
-    <bottom-nav />
   </view>
 </template>
 
 <script>
-import BottomNav from '../../components/bottom-nav.vue'
 	export default {
-    components: { BottomNav },
 		data() {
 			return {
 				title: '工程管理系统'
@@ -81,11 +77,114 @@ import BottomNav from '../../components/bottom-nav.vue'
 				}
 			},
 			navigateToProject() {
+				let targetUrl = '/pages/project/home'
+				try {
+					if (typeof uni !== 'undefined' && uni && typeof uni.getStorageSync === 'function') {
+						const raw = uni.getStorageSync('current_user')
+						const cur = raw != null ? raw : {}
+						const normalizeRole = (value) => {
+							const r0 = value != null ? String(value).toLowerCase() : ''
+							if (!r0) return ''
+							if (r0 === 'manager' || r0 === 'manger') return 'manger'
+							if (r0 === 'developer' || r0 === 'develop' || r0 === 'admin') return 'developer'
+							return r0
+						}
+						const role = normalizeRole(cur.role)
+						const roles = []
+						const appendRole = (value) => {
+							const r = normalizeRole(value)
+							if (!r || roles.includes(r)) return
+							roles.push(r)
+						}
+						appendRole(cur.role)
+						if (Array.isArray(cur.roles)) {
+							cur.roles.forEach((it) => appendRole(it))
+						}
+						const username = cur.username != null ? String(cur.username).trim() : ''
+						const isExemptUser = username === 'JL-刘洋' || username === 'JL-夏德运'
+						const isLimitedRole = role === 'in_house' || role === 'out_house'
+						const hasProjectAccessRole =
+							roles.includes('reporter') || roles.includes('auditor') || roles.includes('recorder')
+						if (isLimitedRole && !hasProjectAccessRole && !isExemptUser) {
+							if (typeof uni !== 'undefined' && uni && typeof uni.showToast === 'function') {
+								uni.showToast({
+									title: '请切换角色或者联系管理员增加权限',
+									icon: 'none'
+								})
+							}
+							return
+						}
+						if (role === 'debugger') {
+							targetUrl = '/pages/project/debug-list'
+						}
+					}
+				} catch (e) {}
 				if (typeof uni !== 'undefined' && uni && typeof uni.reLaunch === 'function') {
-					uni.reLaunch({ url: '/pages/project/index' })
+					uni.reLaunch({ url: targetUrl })
 				}
 			},
 			navigateToAcceptance() {
+				let canEnter = true
+				try {
+					if (typeof uni !== 'undefined' && uni && typeof uni.getStorageSync === 'function') {
+						const raw = uni.getStorageSync('current_user')
+						const cur = raw != null ? raw : {}
+						const normalizeRole = (value) => {
+							const r0 = value != null ? String(value).toLowerCase() : ''
+							if (!r0) return ''
+							if (r0 === 'manager' || r0 === 'manger') return 'manger'
+							if (r0 === 'developer' || r0 === 'develop' || r0 === 'admin') return 'developer'
+							return r0
+						}
+						const role = normalizeRole(cur.role)
+						const rolesRaw = Array.isArray(cur.roles) ? cur.roles : []
+						const roles = []
+						const appendRole = (value) => {
+							const r = normalizeRole(value)
+							if (!r || roles.includes(r)) return
+							roles.push(r)
+						}
+						appendRole(role)
+						rolesRaw.forEach((it) => appendRole(it))
+						const departmentRaw = cur && cur.department ? String(cur.department) : ''
+						const departments = []
+						const appendDepartment = (value) => {
+							if (value == null) return
+							const text = String(value).trim()
+							if (!text) return
+							text
+								.split(/[，,、/;\s]+/)
+								.map((it) => it.trim())
+								.filter((it) => !!it)
+								.forEach((it) => {
+									if (!departments.includes(it)) departments.push(it)
+								})
+						}
+						if (Array.isArray(cur && cur.departments ? cur.departments : null)) {
+							cur.departments.forEach((it) => appendDepartment(it))
+						}
+						appendDepartment(departmentRaw)
+						const username = cur.username != null ? String(cur.username).trim() : ''
+						const isSpecialUser = username === 'JL-刘洋' || username === 'JL-夏德运'
+						const isDeveloper = roles.includes('developer')
+						const isAdmin2 = roles.includes('admin_2')
+						const isWorker = roles.includes('worker')
+						const isManger = roles.includes('manger')
+						const isEngineeringOrMaintenanceDepartment =
+							departments.includes('工程部') || departments.includes('维护部')
+						const canMangerEnter = isManger && isEngineeringOrMaintenanceDepartment
+						canEnter = isDeveloper || isAdmin2 || isWorker || canMangerEnter || isSpecialUser
+						if (!canEnter) {
+							if (typeof uni !== 'undefined' && uni && typeof uni.showToast === 'function') {
+								uni.showToast({
+									title: '当前角色无权进入，请切换角色或联系管理员',
+									icon: 'none'
+								})
+							}
+							return
+						}
+					}
+				} catch (e) {}
 				if (typeof uni !== 'undefined' && uni && typeof uni.reLaunch === 'function') {
 					uni.reLaunch({ url: '/pages/acceptance/index' })
 				}

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
 	<view class="container">
 		<view class="header">
 			<text class="title">物料分类管理</text>
@@ -29,7 +29,7 @@
 					</view>
 					
 					<!-- 表格数据行 -->
-					<view class="table-row" :class="{ editing: isEditing }" v-for="(item, index) in tableData" :key="index">
+					<view class="table-row" :class="{ editing: isEditing, 'row-selected': selectedRows.includes(index) }" v-for="(item, index) in tableData" :key="index">
 						<view class="table-cell checkbox-cell" v-if="isEditing">
 							<checkbox @click="selectRow(index)" :checked="selectedRows.includes(index)"></checkbox>
 						</view>
@@ -73,7 +73,10 @@ export default {
       isEditing: false,
       selectedRows: [],
       allSelected: false,
-      tableData: []
+      tableData: [],
+      currentRole: '',
+      currentRoles: [],
+      canEdit: false
     }
   },
   computed: {
@@ -86,10 +89,65 @@ export default {
   },
   onLoad() {
     console.log('页面加载，开始从云端加载数据')
+    this.initCurrentUserRole()
     this.loadCloudData()
   },
   methods: {
+    normalizeRole(role) {
+      const r = String(role || '').toLowerCase()
+      if (r === 'approver' || r === 'approve') return 'approve'
+      if (r === 'manager' || r === 'manger') return 'manger'
+      if (r === 'developer' || r === 'develop' || r === 'admin') return 'developer'
+      if (r === 'admin_2') return 'admin_2'
+      if (r === 'in_house') return 'in_house'
+      if (r === 'out_house') return 'out_house'
+      if (r === 'worker') return 'worker'
+      if (r === 'debugger') return 'debugger'
+      if (r === 'judge') return 'judge'
+      if (r === 'achive' || r === 'archive') return 'achive'
+      return r
+    },
+    initCurrentUserRole() {
+      try {
+        let cur = {}
+        if (typeof uni !== 'undefined' && uni && typeof uni.getStorageSync === 'function') {
+          const raw = uni.getStorageSync('current_user')
+          cur = raw != null ? raw : {}
+        } else if (typeof localStorage !== 'undefined') {
+          try {
+            const s = localStorage.getItem('current_user')
+            cur = s != null ? JSON.parse(String(s)) : {}
+          } catch (_) {
+            cur = {}
+          }
+        }
+        const r0 = this.normalizeRole(cur.role || '')
+        const rolesRaw = Array.isArray(cur.roles) ? cur.roles : []
+        const roles = []
+        rolesRaw.forEach(it => {
+          if (!it) return
+          const v = this.normalizeRole(it)
+          if (!v || roles.includes(v)) return
+          roles.push(v)
+        })
+        const primary = r0 || (roles.length ? roles[0] : '')
+        this.currentRole = primary
+        this.currentRoles = roles
+        this.canEdit = primary === 'developer' || primary === 'admin_2' || roles.includes('developer') || roles.includes('admin_2')
+      } catch (e) {
+        this.currentRole = ''
+        this.currentRoles = []
+        this.canEdit = false
+      }
+    },
     toggleEdit() {
+      if (!this.canEdit) {
+        uni.showToast({
+          title: '无权限编辑',
+          icon: 'none'
+        })
+        return
+      }
       this.isEditing = !this.isEditing
       if (!this.isEditing) {
         this.selectedRows = []
@@ -129,6 +187,13 @@ export default {
 			
 			// 删除选中行
 			async deleteSelected() {
+				if (!this.canEdit) {
+					uni.showToast({
+						title: '无权限删除',
+						icon: 'none'
+					});
+					return;
+				}
 				console.log('deleteSelected called, selectedRows:', this.selectedRows);
 				if (this.selectedRows.length === 0) {
 					console.log('No rows selected, showing toast');
@@ -191,6 +256,13 @@ export default {
 			
 			// 新增一行空记录
 			addNewRow() {
+				if (!this.canEdit) {
+					uni.showToast({
+						title: '无权限编辑',
+						icon: 'none'
+					});
+					return;
+				}
 				const row = {
 					code: '',
 					name: '',
@@ -276,6 +348,13 @@ export default {
 			
 			// 导入本地文件数据
 			importData() {
+				if (!this.canEdit) {
+					uni.showToast({
+						title: '无权限导入',
+						icon: 'none'
+					});
+					return;
+				}
 				console.log('开始选择要导入的文件，支持后缀: ', ['.xlsx', '.xls', '.csv']);
 				// 使用 uni-app 的 chooseFile API 选择 Excel/CSV 文件
 				uni.chooseFile({
@@ -1913,7 +1992,10 @@ export default {
 	
 	.toolbar {
 		display: flex;
+		flex-direction: row;
 		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
 		margin-bottom: 30rpx;
 	}
 	.btn { margin-right: 20rpx; margin-bottom: 20rpx; }
@@ -1990,7 +2072,18 @@ export default {
 		border-bottom: 1rpx solid #eee;
 		transition: background-color 0.2s ease;
 	}
-	
+	.table-row:nth-child(odd) {
+		background-color: #ffffff;
+	}
+	.table-row:nth-child(even) {
+		background-color: #f2f2f2;
+	}
+	.table-row:hover {
+		background-color: #cce5ff;
+	}
+	.table-row.row-selected {
+		background-color: #cce5ff;
+	}
 	/* 缁夊娅庢稉宥嗘暜閹镐胶娈戞导顏嗚 */
 	
 	.col-code { width: 120rpx; min-width: 120rpx; }
@@ -2002,19 +2095,19 @@ export default {
 	.table-row.editing .table-cell.checkbox-cell { width: 80rpx; min-width: 80rpx; }
 	
 	.table-cell {
-		padding: 24rpx 20rpx;
+		padding: 12rpx 10rpx;
 		border-right: 1rpx solid #eee;
 		display: flex;
 		align-items: center;
-		min-height: 80rpx;
-		font-size: 24rpx;
+		min-height: 40rpx;
+		font-size: 22rpx;
 		color: #333;
 	}
 	
 	
 	.checkbox-cell {
 		justify-content: center;
-		padding: 20rpx;
+		padding: 10rpx;
 	}
 	
 	.cell-input {

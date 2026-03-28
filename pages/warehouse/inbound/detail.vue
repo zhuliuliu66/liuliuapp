@@ -948,6 +948,20 @@ import BottomNav from '../../../components/bottom-nav.vue'
 	overflow: hidden;
 }
 
+/* #ifdef H5 */
+.materials-scroll {
+	width: 1100px;
+	max-width: 1100px;
+	margin: 0 auto;
+}
+
+.materials-table {
+	width: 1000px;
+	min-width: 1000px;
+	margin: 0 auto;
+}
+/* #endif */
+
 .table-header {
 	display: flex;
 	flex-direction: row;
@@ -1028,6 +1042,16 @@ import BottomNav from '../../../components/bottom-nav.vue'
 .header-cell.col-5, .table-cell.col-5 { min-width: 44px; max-width: 44px; width: 44px; }
 .header-cell.col-6, .table-cell.col-6 { min-width: 44px; max-width: 44px; width: 44px; }
 .header-cell.col-7, .table-cell.col-7 { min-width: 70px; max-width: 70px; width: 70px; }
+
+/* #ifdef H5 */
+.header-cell.col-1, .table-cell.col-1 { min-width: 23%; max-width: 23%; width: 23%; }
+.header-cell.col-2, .table-cell.col-2 { min-width: calc((100% - 23%) / 6); max-width: calc((100% - 23%) / 6); width: calc((100% - 23%) / 6); }
+.header-cell.col-3, .table-cell.col-3 { min-width: calc((100% - 23%) / 6); max-width: calc((100% - 23%) / 6); width: calc((100% - 23%) / 6); }
+.header-cell.col-4, .table-cell.col-4 { min-width: calc((100% - 23%) / 6); max-width: calc((100% - 23%) / 6); width: calc((100% - 23%) / 6); }
+.header-cell.col-5, .table-cell.col-5 { min-width: calc((100% - 23%) / 6); max-width: calc((100% - 23%) / 6); width: calc((100% - 23%) / 6); }
+.header-cell.col-6, .table-cell.col-6 { min-width: calc((100% - 23%) / 6); max-width: calc((100% - 23%) / 6); width: calc((100% - 23%) / 6); }
+.header-cell.col-7, .table-cell.col-7 { min-width: calc((100% - 23%) / 6); max-width: calc((100% - 23%) / 6); width: calc((100% - 23%) / 6); }
+/* #endif */
 
 .table-cell.qty,
 .header-cell.qty {

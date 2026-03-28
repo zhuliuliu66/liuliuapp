@@ -1454,7 +1454,11 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					const current = (currentRaw !== null && currentRaw !== undefined) ? currentRaw : {};
 					const company = current && current.company ? String(current.company) : '';
 					const mangerRes = await uniCloud.callFunction({ name: 'users', data: { action: 'getByRole', data: { role: 'manger', company } } });
-					this.approverModal.list = (mangerRes.result && mangerRes.result.code === 200) ? ((mangerRes.result.data !== null && mangerRes.result.data !== undefined) ? mangerRes.result.data : []) : [];
+					const approverList = (mangerRes.result && mangerRes.result.code === 200) ? ((mangerRes.result.data !== null && mangerRes.result.data !== undefined) ? mangerRes.result.data : []) : [];
+					this.approverModal.list = (Array.isArray(approverList) ? approverList : []).filter((u) => {
+						const username = u && u.username !== null && u.username !== undefined ? String(u.username).trim() : '';
+						return username === '朱国';
+					});
 					this.approverModal.selectedIndex = -1;
 					this.approverModal.visible = !!open;
 				} catch (e) {
@@ -1468,9 +1472,35 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					const currentRaw = uni.getStorageSync('current_user');
 					const current = (currentRaw !== null && currentRaw !== undefined) ? currentRaw : {};
 					const company = current && current.company ? String(current.company) : '';
-					const res = await uniCloud.callFunction({ name: 'users', data: { action: 'getByRole', data: { role: 'worker', company } } });
-					const list = (res.result && res.result.code === 200) ? ((res.result.data !== null && res.result.data !== undefined) ? res.result.data : []) : [];
-					const mapped = (Array.isArray(list) ? list : []).map((u) => {
+					const [workerRes, debuggerRes] = await Promise.all([
+						uniCloud.callFunction({ name: 'users', data: { action: 'getByRole', data: { role: 'worker', company } } }),
+						uniCloud.callFunction({ name: 'users', data: { action: 'getByRole', data: { role: 'debugger', company } } })
+					]);
+					const workerList = (workerRes.result && workerRes.result.code === 200)
+						? ((workerRes.result.data !== null && workerRes.result.data !== undefined) ? workerRes.result.data : [])
+						: [];
+					const debuggerList = (debuggerRes.result && debuggerRes.result.code === 200)
+						? ((debuggerRes.result.data !== null && debuggerRes.result.data !== undefined) ? debuggerRes.result.data : [])
+						: [];
+					const mergedMap = new Map();
+					(Array.isArray(workerList) ? workerList : []).forEach((u) => {
+						if (!u) return;
+						const userStr = u.username !== null && u.username !== undefined ? String(u.username).trim() : '';
+						const nameStr = u.name !== null && u.name !== undefined ? String(u.name).trim() : '';
+						const key = userStr.length > 0 ? userStr : nameStr;
+						if (!key) return;
+						if (!mergedMap.has(key)) mergedMap.set(key, u);
+					});
+					(Array.isArray(debuggerList) ? debuggerList : []).forEach((u) => {
+						if (!u) return;
+						const userStr = u.username !== null && u.username !== undefined ? String(u.username).trim() : '';
+						const nameStr = u.name !== null && u.name !== undefined ? String(u.name).trim() : '';
+						const key = userStr.length > 0 ? userStr : nameStr;
+						if (!key) return;
+						if (!mergedMap.has(key)) mergedMap.set(key, u);
+					});
+					const mergedList = Array.from(mergedMap.values());
+					const mapped = mergedList.map((u) => {
 						const nameStr = u && u.name !== null && u.name !== undefined ? String(u.name) : '';
 						const userStr = u && u.username !== null && u.username !== undefined ? String(u.username) : '';
 						const base = nameStr.trim().length > 0 ? nameStr.trim() : userStr.trim();
@@ -1479,6 +1509,7 @@ import BottomNav from '../../../components/bottom-nav.vue'
 					this.workers = mapped;
 					this.workerSelectedIndex = -1;
 					await this.refreshWorkerBorrowLimits();
+          await this.refreshWorkerCableAbnormalStatus();
 				} catch (e) {
 					uni.showToast({ title: '获取领料人员失败', icon: 'none' });
 				}
@@ -1524,7 +1555,10 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				const u = this.workers && this.workers[idx];
 				const nameStr = u && u.name !== null && u.name !== undefined ? String(u.name) : '';
 				const userStr = u && u.username !== null && u.username !== undefined ? String(u.username) : '';
-				this.approverModal.recipient = u ? (nameStr.trim().length > 0 ? nameStr : userStr) : '';
+				const uname = userStr != null ? userStr.trim() : '';
+				const fallback = nameStr != null ? nameStr.trim() : '';
+				const recipient = uname.length > 0 ? uname : fallback;
+				this.approverModal.recipient = u && recipient.length > 0 ? recipient : '';
 			},
       async refreshWorkerBorrowLimits() {
         try {
@@ -1550,6 +1584,14 @@ import BottomNav from '../../../components/bottom-nav.vue'
           const limitNum = typeof limitRaw === 'number' ? limitRaw : 3;
           const roleStr = String(this.currentRole || '').trim();
           const isDeveloper = roleStr === 'developer';
+          const normalizeRole = (role) => {
+            const baseRole = role != null ? String(role) : '';
+            const r = baseRole.toLowerCase();
+            if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer';
+            if (r === 'debugger') return 'debugger';
+            if (r === 'worker') return 'worker';
+            return r;
+          };
           this.workers = workers.map((u) => {
             const nameStr = u && u.name !== null && u.name !== undefined ? String(u.name) : '';
             const userStr = u && u.username !== null && u.username !== undefined ? String(u.username) : '';
@@ -1558,10 +1600,88 @@ import BottomNav from '../../../components/bottom-nav.vue'
             const rawCount = key && counts && counts[key] != null ? counts[key] : 0;
             const n = Number(rawCount);
             const count = isNaN(n) ? 0 : n;
-            const blocked = !isDeveloper && count > limitNum;
+            const roleList = [];
+            const rolesRaw = u && Array.isArray(u.roles) ? u.roles : [];
+            rolesRaw.forEach((val) => {
+              const nr = normalizeRole(val);
+              if (nr && !roleList.includes(nr)) {
+                roleList.push(nr);
+              }
+            });
+            if (u && u.role != null) {
+              const nr = normalizeRole(u.role);
+              if (nr && !roleList.includes(nr)) {
+                roleList.push(nr);
+              }
+            }
+            const isRecipientDebugger = roleList.includes('debugger');
+            const blocked = !isDeveloper && !isRecipientDebugger && count > limitNum;
             const displayName = blocked ? `${base}（未平料 ${count}）` : base;
             return Object.assign({}, u, { displayName, pendingBorrowBalanceCount: count, blocked });
           });
+        } catch (e) {
+        }
+      },
+      async refreshWorkerCableAbnormalStatus() {
+        try {
+          const workers = Array.isArray(this.workers) ? this.workers : [];
+          if (workers.length === 0) {
+            return;
+          }
+          const currentRaw = uni.getStorageSync('current_user');
+          const current = (currentRaw !== null && currentRaw !== undefined) ? currentRaw : {};
+          const company = current && current.company ? String(current.company) : '';
+          const roleStr = String(this.currentRole || '').trim();
+          const isDeveloper = roleStr === 'developer';
+          const updated = [];
+          for (let i = 0; i < workers.length; i++) {
+            const u = workers[i];
+            const nameStr = u && u.name !== null && u.name !== undefined ? String(u.name) : '';
+            const userStr = u && u.username !== null && u.username !== undefined ? String(u.username) : '';
+            const base = nameStr.trim().length > 0 ? nameStr.trim() : userStr.trim();
+            if (!base) {
+              updated.push(u);
+              continue;
+            }
+            let abnormalCount = 0;
+            try {
+              const res = await uniCloud.callFunction({
+                name: 'outbound-order',
+                data: {
+                  action: 'check_recipient_cable_rules',
+                  data: { recipient: base, company }
+                }
+              });
+              if (res && res.result && res.result.code === 200 && res.result.data) {
+                const payload = res.result.data;
+                const raw = payload && payload.abnormalCount != null ? payload.abnormalCount : 0;
+                const n = Number(raw);
+                if (!isNaN(n)) {
+                  abnormalCount = n;
+                }
+              }
+            } catch (e) {
+            }
+            const overLimit = !isDeveloper && abnormalCount >= 3;
+            const prevBlocked = !!u.blocked;
+            const blocked = prevBlocked || overLimit;
+            let displayName = base;
+            if (blocked) {
+              const tags = [];
+              const pending = Number(u.pendingBorrowBalanceCount || 0);
+              if (pending > 3) {
+                tags.push(`未平料 ${pending}`);
+              }
+              if (abnormalCount >= 3) {
+                tags.push(`库存异常 ${abnormalCount}`);
+              }
+              if (tags.length > 0) {
+                displayName = `${base}（${tags.join('，')}）`;
+              }
+            }
+            updated.push(Object.assign({}, u, { displayName, cableAbnormalCount: abnormalCount, blocked }));
+          }
+          this.workers = updated;
         } catch (e) {
         }
       },
@@ -1631,6 +1751,64 @@ import BottomNav from '../../../components/bottom-nav.vue'
 				const current = (currentRaw !== null && currentRaw !== undefined) ? currentRaw : {};
 				const company = current && current.company ? String(current.company) : '';
 				if (company.length === 0) { uni.showToast({ title: '公司信息缺失，请登录', icon: 'none' }); return; }
+        try {
+          const roleStr = String(this.currentRole || '').trim();
+          const isDeveloper = roleStr === 'developer';
+          const checkRes = await uniCloud.callFunction({
+            name: 'outbound-order',
+            data: {
+              action: 'check_recipient_cable_rules',
+              data: {
+                recipient: recipientStr,
+                company,
+                materials
+              }
+            }
+          });
+          if (checkRes && checkRes.result && checkRes.result.code === 200 && checkRes.result.data) {
+            const payloadCheck = checkRes.result.data;
+            const abnormalRaw = payloadCheck && payloadCheck.abnormalCount != null ? payloadCheck.abnormalCount : 0;
+            const abnormalCount = Number(abnormalRaw);
+            const invalidItems = Array.isArray(payloadCheck.invalidItems) ? payloadCheck.invalidItems : [];
+            console.log('outbound-create recipient rule check result', {
+              recipient: recipientStr,
+              company,
+              abnormalCount,
+              invalidCount: invalidItems.length,
+              isDeveloper
+            });
+            if (!isDeveloper && abnormalCount >= 3) {
+              console.warn('outbound-create blocked by abnormal count', {
+                recipient: recipientStr,
+                company,
+                abnormalCount
+              });
+              uni.showToast({ title: '该领料人员在物料消耗信息库中存在3条及以上库存异常记录，禁止继续出库', icon: 'none' });
+              return;
+            }
+            if (invalidItems.length > 0) {
+              console.warn('outbound-create blocked by invalid cable items', {
+                recipient: recipientStr,
+                company,
+                invalidCount: invalidItems.length
+              });
+              const desc = invalidItems.map(it => {
+                const wh = it && it.warehouse != null ? String(it.warehouse).trim() : '';
+                const code = it && it.material_code != null ? String(it.material_code).trim() : '';
+                const label = it && it.stockStatusLabel != null ? String(it.stockStatusLabel).trim() : '';
+                return `${wh}-${code}(${label || '未知状态'})`;
+              }).join('；');
+              uni.showModal({
+                title: '物料库存状况不满足要求',
+                content: `仅允许库存状况为“库存告急”的光缆类物料(GL001-GL005)出库，以下物料不满足条件：${desc}`,
+                showCancel: false
+              });
+              return;
+            }
+          }
+        } catch (e) {
+          console.error('outbound-create recipient rule check error', e);
+        }
 				const creator = current && current.username ? String(current.username) : 'admin';
 				const payload = {
 					materials,
@@ -1647,7 +1825,19 @@ import BottomNav from '../../../components/bottom-nav.vue'
 
 				uni.showLoading({ title: '提交中...', icon: 'none' });
 				try {
+          console.log('outbound-create request start', {
+            creator,
+            recipient: recipientStr,
+            approver: approver && approver.username ? approver.username : '',
+            warehouse_admin: wh && wh.username ? wh.username : '',
+            materialCount: materials.length,
+            company
+          });
 					const res = await uniCloud.callFunction({ name: 'outbound-order', data: { action: 'create', data: payload } });
+          console.log('outbound-create request result', {
+            code: res && res.result && res.result.code != null ? res.result.code : null,
+            message: res && res.result && res.result.message != null ? String(res.result.message) : ''
+          });
 					if (res.result && res.result.code === 200) {
 						uni.hideLoading();
 						this.approverModal.visible = false;

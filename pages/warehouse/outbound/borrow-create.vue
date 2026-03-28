@@ -27,8 +27,13 @@
           <view class="td col-proj">
             <input class="cell-input readonly" disabled value="（冻结）" />
           </view>
-          <view class="td col-code">
-            <input class="cell-input" v-model="row.materialCode" placeholder="输入编码" @blur="autoFillByCode(idx)" />
+          <view class="td col-code material-dropdown-cell">
+            <view class="material-dropdown" @tap.stop="toggleMaterialDropdown(idx)">
+              <view class="dropdown-display">
+                <text class="dropdown-text">{{ String(row.materialCode || '').length > 0 ? row.materialCode : '选择物料编码' }}</text>
+                <text class="dropdown-arrow" :class="{ 'dropdown-arrow-up': row.showMaterialDropdown }">▼</text>
+              </view>
+            </view>
           </view>
           <view class="td col-name">
             <input class="cell-input readonly" :value="row.materialName" disabled placeholder="自动填充" />
@@ -60,6 +65,41 @@
         </view>
       </view>
       </scroll-view>
+    </view>
+
+    <view
+      v-if="currentDropdownIndex !== -1"
+      class="material-dropdown-global-overlay"
+      @tap="closeGlobalDropdown"
+    >
+      <view class="material-dropdown-global-panel" @tap.stop>
+        <view class="dropdown-search">
+          <input
+            class="dropdown-search-input"
+            v-model="tableData[currentDropdownIndex].materialSearchKeyword"
+            placeholder="搜索物料编码或名称..."
+            @input="onMaterialSearch($event, currentDropdownIndex)"
+          />
+        </view>
+        <scroll-view class="dropdown-options-list" scroll-y="true">
+          <view
+            v-for="material in getFilteredMaterials(tableData[currentDropdownIndex].materialSearchKeyword)"
+            :key="material['code']"
+            class="dropdown-option"
+            @tap="selectMaterialFromDropdown(material, currentDropdownIndex)"
+          >
+            <view class="material-code">{{ material['code'] }}</view>
+            <view class="material-name">{{ material['name'] }}</view>
+            <view class="material-spec">{{ material['specification'] || material['spec'] }}</view>
+          </view>
+          <view
+            v-if="getFilteredMaterials(tableData[currentDropdownIndex].materialSearchKeyword).length === 0"
+            class="no-data"
+          >
+            暂无匹配的物料数据
+          </view>
+        </scroll-view>
+      </view>
     </view>
 
     <view class="tip-block">
@@ -121,6 +161,8 @@ type BorrowTableRow = {
   warehouseAuto: boolean
   quantity: number | null
   remark: string
+  showMaterialDropdown: boolean
+  materialSearchKeyword: string
 }
 
 type SelectOption = {
@@ -131,8 +173,11 @@ type SelectOption = {
 type UserOption = {
   username: string
   name?: string
+  role?: string
+  roles?: string[]
   displayName?: string
   pendingBorrowBalanceCount?: number
+  cableAbnormalCount?: number
   blocked?: boolean
 }
 
@@ -163,7 +208,9 @@ export default {
       warehouseAdminSelectedIndex: -1,
       purpose: '',
       currentRole: '',
-      workerBalanceLimit: 3
+      materialSearchResults: [] as any[],
+      searchTimeout: 0 as any,
+      currentDropdownIndex: -1
     }
   },
   mounted(): void {
@@ -191,7 +238,7 @@ export default {
     }
   },
   methods: {
-    emptyRow(): BorrowTableRow { return { materialCode: '', materialName: '', specification: '', unit: '', warehouse: '', warehouseAuto: false, quantity: null, remark: '' } },
+    emptyRow(): BorrowTableRow { return { materialCode: '', materialName: '', specification: '', unit: '', warehouse: '', warehouseAuto: false, quantity: null, remark: '', showMaterialDropdown: false, materialSearchKeyword: '' } },
     addRow(): void { this.tableData.push(this.emptyRow()) },
     removeRow(idx: number): void { this.tableData.splice(idx, 1); if (this.tableData.length === 0) this.tableData.push(this.emptyRow()) },
     clearEmpty(): void {
@@ -204,20 +251,163 @@ export default {
       }) as BorrowTableRow[]
       this.tableData = f.length > 0 ? f : [this.emptyRow()]
     },
-    async autoFillByCode(index: number): Promise<void> {
-      const code = (this.tableData[index] && this.tableData[index].materialCode != null) ? String(this.tableData[index].materialCode).trim() : ''
-      if (code.length === 0) return
-      try {
-        const res = await uniCloud.callFunction({ name: 'borrow-order', data: { action: 'getMaterialByCode', data: { code } } })
-        const item = res?.result?.data as any
-        if (item) {
-          this.tableData[index].materialName = item.name ?? ''
-          this.tableData[index].specification = item.spec ?? ''
-          this.tableData[index].unit = item.unit ?? ''
+    toggleMaterialDropdown(index: number): void {
+      const current = this.currentDropdownIndex
+      if (current === index) {
+        this.tableData[index].showMaterialDropdown = false
+        this.currentDropdownIndex = -1
+        return
+      }
+      for (let i = 0; i < this.tableData.length; i++) {
+        this.tableData[i].showMaterialDropdown = i === index
+      }
+      this.currentDropdownIndex = index
+      this.tableData[index].materialSearchKeyword = ''
+      this.loadAllMaterials(index)
+    },
+    closeGlobalDropdown(): void {
+      const idx = this.currentDropdownIndex
+      if (idx !== -1 && idx >= 0 && idx < this.tableData.length) {
+        this.tableData[idx].showMaterialDropdown = false
+      }
+      this.currentDropdownIndex = -1
+    },
+    onMaterialSearch(e: any, index: number): void {
+      let raw = ''
+      if (e && e.detail && e.detail.value != null) {
+        raw = e.detail.value
+      }
+      const keyword = raw != null ? String(raw) : ''
+      this.tableData[index].materialSearchKeyword = keyword
+      if (this.searchTimeout !== 0) {
+        clearTimeout(this.searchTimeout)
+      }
+      this.searchTimeout = setTimeout(() => {
+        if (keyword.trim().length > 0) {
+          this.searchMaterials(keyword, index)
         } else {
-          uni.showToast({ title: '未匹配到物料信息', icon: 'none' })
+          this.loadAllMaterials(index)
         }
-      } catch(e: any) { uni.showToast({ title: '查询物料失败', icon: 'none' }) }
+      }, 300)
+    },
+    selectMaterialFromDropdown(material: any, index: number): void {
+      const code = material && material.code != null ? material.code : ''
+      const name = material && material.name != null ? material.name : ''
+      const spec1 = material && material.spec != null ? material.spec : ''
+      const spec2 = material && material.specification != null ? material.specification : ''
+      const unit = material && material.unit != null ? material.unit : ''
+      const codeStr = code != null ? String(code) : ''
+      const nameStr = name != null ? String(name) : ''
+      let specVal = ''
+      if (spec1 && String(spec1).length > 0) {
+        specVal = String(spec1)
+      } else if (spec2 && String(spec2).length > 0) {
+        specVal = String(spec2)
+      }
+      const unitStr = unit != null ? String(unit) : ''
+      this.tableData[index].materialCode = codeStr
+      this.tableData[index].materialName = nameStr
+      this.tableData[index].specification = specVal
+      this.tableData[index].unit = unitStr
+      this.tableData[index].showMaterialDropdown = false
+      this.currentDropdownIndex = -1
+      uni.showToast({ title: '已选择: ' + codeStr, icon: 'success', duration: 1000 })
+    },
+    async loadAllMaterials(index: number): Promise<void> {
+      try {
+        const result = await uniCloud.callFunction({
+          name: 'material-category',
+          data: {
+            action: 'list',
+            pageNum: 1,
+            pageSize: 50
+          }
+        })
+        let ok = false
+        let list: any[] = []
+        const resObj = result && result.result ? result.result : null
+        if (resObj != null) {
+          const codeAny = (resObj as any).code
+          let codeNum = 0
+          if (typeof codeAny === 'number') {
+            codeNum = codeAny
+          } else if (typeof codeAny === 'string') {
+            const p = parseInt(codeAny, 10)
+            codeNum = isNaN(p) ? 0 : p
+          }
+          if (codeNum === 200) {
+            const dataRaw = (resObj as any).data
+            if (dataRaw != null) {
+              const d: any = dataRaw
+              const listAny = d.list
+              if (listAny != null && Array.isArray(listAny)) {
+                list = listAny as any[]
+                ok = true
+              }
+            }
+          }
+        }
+        this.materialSearchResults = ok ? list : []
+      } catch (e: any) {
+        console.error('加载物料数据失败:', e)
+        this.materialSearchResults = []
+      }
+    },
+    async searchMaterials(keyword: string, index: number): Promise<void> {
+      try {
+        const result = await uniCloud.callFunction({
+          name: 'material-category',
+          data: {
+            action: 'search',
+            keyword,
+            pageNum: 1,
+            pageSize: 50
+          }
+        })
+        let ok = false
+        let list: any[] = []
+        const resObj = result && result.result ? result.result : null
+        if (resObj != null) {
+          const codeAny = (resObj as any).code
+          let codeNum = 0
+          if (typeof codeAny === 'number') {
+            codeNum = codeAny
+          } else if (typeof codeAny === 'string') {
+            const p = parseInt(codeAny, 10)
+            codeNum = isNaN(p) ? 0 : p
+          }
+          if (codeNum === 200) {
+            const dataRaw = (resObj as any).data
+            if (Array.isArray(dataRaw)) {
+              list = dataRaw as any[]
+              ok = true
+            } else if (dataRaw != null) {
+              const d: any = dataRaw
+              const listAny = d.list
+              if (listAny != null && Array.isArray(listAny)) {
+                list = listAny as any[]
+                ok = true
+              }
+            }
+          }
+        }
+        this.materialSearchResults = ok ? list : []
+      } catch (e: any) {
+        console.error('搜索物料数据失败:', e)
+        this.materialSearchResults = []
+      }
+    },
+    getFilteredMaterials(keyword: string): any[] {
+      if (!keyword || String(keyword).trim().length === 0) {
+        return this.materialSearchResults
+      }
+      const kw = String(keyword).toLowerCase().trim()
+      return this.materialSearchResults.filter((item: any) => {
+        const code = String(item.code || '').toLowerCase()
+        const name = String(item.name || '').toLowerCase()
+        const spec = String((item.specification || item.spec || '') || '').toLowerCase()
+        return code.includes(kw) || name.includes(kw) || spec.includes(kw)
+      })
     },
     fetchWarehouseOptions: async function(): Promise<void> {
       try {
@@ -346,10 +536,6 @@ export default {
         return false
       }
       const u = list[idx] as any
-      const roleStr = String((this as any).currentRole || '').trim()
-      if (roleStr === 'developer') {
-        return false
-      }
       return !!(u && u.blocked)
     },
     loadApprovers: async function(): Promise<void> {
@@ -371,9 +557,35 @@ export default {
         const currentRaw = uni.getStorageSync('current_user')
         const current = (currentRaw !== null && currentRaw !== undefined) ? currentRaw as any : {}
         const company = current.company ?? ''
-        const res = await uniCloud.callFunction({ name: 'users', data: { action: 'getByRole', data: { role: 'worker', company } } })
-        const list = (res.result && res.result.code === 200) ? this.getResultDataArray(res) : []
-        const mapped = (Array.isArray(list) ? list : []).map((u: any): UserOption => {
+        const workerRes = await uniCloud.callFunction({
+          name: 'users',
+          data: { action: 'getByRole', data: { role: 'worker', company } }
+        })
+        const workerList = (workerRes.result && workerRes.result.code === 200) ? this.getResultDataArray(workerRes) : []
+        let debuggerList: any[] = []
+        try {
+          const debuggerRes = await uniCloud.callFunction({
+            name: 'users',
+            data: { action: 'getByRole', data: { role: 'debugger', company } }
+          })
+          debuggerList = (debuggerRes.result && debuggerRes.result.code === 200) ? this.getResultDataArray(debuggerRes) : []
+        } catch (e: any) {
+          debuggerList = []
+        }
+        const merged = new Map<string, any>()
+        const pushOne = (u: any) => {
+          if (!u) return
+          const uname = u.username != null ? String(u.username) : ''
+          const nameStr = u.name != null ? String(u.name) : ''
+          const key = uname.trim().length > 0 ? uname.trim() : nameStr.trim()
+          if (!key) return
+          if (!merged.has(key)) {
+            merged.set(key, u)
+          }
+        }
+        ;(Array.isArray(workerList) ? workerList : []).forEach(pushOne)
+        ;(Array.isArray(debuggerList) ? debuggerList : []).forEach(pushOne)
+        const mapped = Array.from(merged.values()).map((u: any): UserOption => {
           const nameStr = u && u.name != null ? String(u.name) : ''
           const userStr = u && u.username != null ? String(u.username) : ''
           const base = nameStr.trim().length > 0 ? nameStr.trim() : userStr.trim()
@@ -382,6 +594,7 @@ export default {
         this.workers = mapped
         this.workerSelectedIndex = -1
         await (this as any).refreshWorkerBorrowLimits()
+        await (this as any).refreshWorkerCableAbnormalStatus()
       } catch (e: any) {
         uni.showToast({ title: '获取领料人员失败', icon: 'none' })
       }
@@ -398,30 +611,127 @@ export default {
         const recipients = workers.map((u: any) => {
           const nameStr = u && u.name != null ? String(u.name) : ''
           const userStr = u && u.username != null ? String(u.username) : ''
-          const base = nameStr.trim().length > 0 ? nameStr.trim() : userStr.trim()
-          return base
+          const uname = userStr.trim()
+          const fallback = nameStr.trim()
+          const key = uname.length > 0 ? uname : fallback
+          return key
         }).filter((s: string) => String(s).trim().length > 0)
         if (recipients.length === 0) {
           return
         }
         const res = await uniCloud.callFunction({ name: 'borrow-order', data: { action: 'countUnbalancedForRecipients', data: { recipients, company } } })
         const counts = res && res.result && res.result.code === 200 && res.result.data && res.result.data.counts ? res.result.data.counts as any : {}
-        const limitNumberRaw = (this as any).workerBalanceLimit
-        const limitNumber = typeof limitNumberRaw === 'number' ? limitNumberRaw : 3
         const roleStr = String((this as any).currentRole || '').trim()
         const isDeveloper = roleStr === 'developer'
+        const normalizeRole = (role: any): string => {
+          const base = role != null ? String(role) : ''
+          const r = base.toLowerCase()
+          if (r === 'developer' || r === 'admin' || r === 'develop') return 'developer'
+          if (r === 'debugger') return 'debugger'
+          if (r === 'worker') return 'worker'
+          return r
+        }
+        const getUserRoles = (user: any): string[] => {
+          const list: string[] = []
+          const rolesRaw = user && Array.isArray(user.roles) ? user.roles : []
+          rolesRaw.forEach((val: any) => {
+            const nr = normalizeRole(val)
+            if (nr && !list.includes(nr)) {
+              list.push(nr)
+            }
+          })
+          if (user && user.role != null) {
+            const nr = normalizeRole(user.role)
+            if (nr && !list.includes(nr)) {
+              list.push(nr)
+            }
+          }
+          return list
+        }
+        const limitNumber = 3
         this.workers = workers.map((u: any): UserOption => {
           const nameStr = u && u.name != null ? String(u.name) : ''
           const userStr = u && u.username != null ? String(u.username) : ''
-          const base = nameStr.trim().length > 0 ? nameStr.trim() : userStr.trim()
-          const key = base
+          const uname = userStr.trim()
+          const fallback = nameStr.trim()
+          const key = uname.length > 0 ? uname : fallback
+          const labelBase = fallback.length > 0 ? fallback : key
           const rawCount = key && counts && counts[key] != null ? counts[key] : 0
           const n = Number(rawCount)
           const count = isNaN(n) ? 0 : n
-          const blocked = !isDeveloper && count > limitNumber
-          const displayName = blocked ? `${base}（未平料 ${count}）` : base
-          return { ...u, displayName, pendingBorrowBalanceCount: count, blocked }
+          const rolesList = getUserRoles(u)
+          const isRecipientDebugger = rolesList.includes('debugger')
+          const blocked = !isDeveloper && !isRecipientDebugger && count > limitNumber
+          const displayName = count > 0 ? `${labelBase}（未平料 ${count}）` : labelBase
+          return { ...(u as any), displayName, pendingBorrowBalanceCount: count, blocked }
         })
+      } catch (e: any) {
+      }
+    },
+    async refreshWorkerCableAbnormalStatus(): Promise<void> {
+      try {
+        const workers = Array.isArray(this.workers) ? this.workers : []
+        if (workers.length === 0) {
+          return
+        }
+        const currentRaw = uni.getStorageSync('current_user')
+        const current = (currentRaw !== null && currentRaw !== undefined) ? currentRaw as any : {}
+        const company = current.company ?? ''
+        const roleStr = String((this as any).currentRole || '').trim()
+        const isDeveloper = roleStr === 'developer'
+        const updated: UserOption[] = []
+        for (let i = 0; i < workers.length; i++) {
+          const u = workers[i] as any
+          const nameStr = u && u.name != null ? String(u.name) : ''
+          const userStr = u && u.username != null ? String(u.username) : ''
+          const uname = userStr.trim()
+          const fallback = nameStr.trim()
+          const key = uname.length > 0 ? uname : fallback
+          const labelBase = fallback.length > 0 ? fallback : key
+          if (!key) {
+            updated.push(u)
+            continue
+          }
+          let abnormalCount = 0
+          try {
+            const res = await uniCloud.callFunction({
+              name: 'outbound-order',
+              data: {
+                action: 'check_recipient_cable_rules',
+                data: { recipient: key, company }
+              }
+            })
+            if (res && res.result && res.result.code === 200 && res.result.data) {
+              const payload = res.result.data as any
+              const raw = payload && payload.abnormalCount != null ? payload.abnormalCount : 0
+              const n = Number(raw)
+              if (!isNaN(n)) {
+                abnormalCount = n
+              }
+            }
+          } catch (e: any) {
+          }
+          const overLimit = !isDeveloper && abnormalCount >= 3
+          const prevBlocked = !!(u as any).blocked
+          const blocked = prevBlocked || overLimit
+          let displayName = labelBase
+          if (blocked) {
+            const tags: string[] = []
+            const pendingRaw = (u as any).pendingBorrowBalanceCount
+            const pending = typeof pendingRaw === 'number' ? pendingRaw : Number(pendingRaw || 0)
+            if (!isNaN(pending) && pending > 3) {
+              tags.push(`未平料 ${pending}`)
+            }
+            if (abnormalCount >= 3) {
+              tags.push(`库存异常 ${abnormalCount}`)
+            }
+            if (tags.length > 0) {
+              displayName = `${base}（${tags.join('，')}）`
+            }
+          }
+          updated.push({ ...(u as any), displayName, cableAbnormalCount: abnormalCount, blocked })
+        }
+        this.workers = updated
       } catch (e: any) {
       }
     },
@@ -453,7 +763,10 @@ export default {
       const u = this.workers && this.workers[idx]
       const nameStr = u && u.name ? String(u.name) : ''
       const userStr = u && u.username ? String(u.username) : ''
-      this.approverModal.recipient = u ? (nameStr.trim().length > 0 ? nameStr : userStr) : ''
+      const uname = userStr != null ? userStr.trim() : ''
+      const fallback = nameStr != null ? nameStr.trim() : ''
+      const recipient = uname.length > 0 ? uname : fallback
+      this.approverModal.recipient = u && recipient.length > 0 ? recipient : ''
     },
     onApproverPickerChange(e: PickerChangeEvent): void {
       let raw: number | string = 0
@@ -577,6 +890,47 @@ export default {
       const current = (currentRaw !== null && currentRaw !== undefined) ? currentRaw as any : {}
       const company = current.company ?? ''
       { const cs = company != null ? String(company) : ''; if (cs.length === 0) { uni.showToast({ title: '公司信息缺失，请登录', icon: 'none' }); return } }
+      const recipientStr = String(this.approverModal.recipient ?? '').trim()
+      const roleStr = String((this as any).currentRole || '').trim()
+      const isDeveloper = roleStr === 'developer'
+      try {
+        const checkRes = await uniCloud.callFunction({
+          name: 'outbound-order',
+          data: {
+            action: 'check_recipient_cable_rules',
+            data: {
+              recipient: recipientStr,
+              company,
+              materials
+            }
+          }
+        })
+        if (checkRes && checkRes.result && checkRes.result.code === 200 && checkRes.result.data) {
+          const payloadCheck: any = checkRes.result.data
+          const abnormalRaw = payloadCheck && payloadCheck.abnormalCount != null ? payloadCheck.abnormalCount : 0
+          const abnormalCount = Number(abnormalRaw)
+          const invalidItems = Array.isArray(payloadCheck.invalidItems) ? payloadCheck.invalidItems : []
+          if (!isDeveloper && abnormalCount >= 3) {
+            uni.showToast({ title: '该领料人员在物料消耗信息库中存在3条及以上库存异常记录，禁止继续借料', icon: 'none' })
+            return
+          }
+          if (invalidItems.length > 0) {
+            const desc = invalidItems.map(it => {
+              const wh = it && it.warehouse != null ? String(it.warehouse).trim() : ''
+              const code = it && it.material_code != null ? String(it.material_code).trim() : ''
+              const label = it && it.stockStatusLabel != null ? String(it.stockStatusLabel).trim() : ''
+              return `${wh}-${code}(${label || '未知状态'})`
+            }).join('；')
+            uni.showModal({
+              title: '物料库存状况不满足要求',
+              content: `仅允许库存状况为“库存告急”的光缆类物料(GL001-GL005)借料，以下物料不满足条件：${desc}`,
+              showCancel: false
+            })
+            return
+          }
+        }
+      } catch (e: any) {
+      }
       const creator = current.username ?? 'admin'
       uni.showLoading({ title: '提交中...', icon: 'none' })
       try {
@@ -740,4 +1094,21 @@ export default {
     transform: scale(0.95);
     transition: transform 0.1s;
   }
+.material-dropdown-cell { position: relative; }
+.material-dropdown { width: 100%; height: 24px; border: 1px solid #e5e7eb; border-radius: 2px; padding: 0 4px; background-color: #fff; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; }
+.dropdown-display { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.dropdown-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.dropdown-arrow { font-size: 10px; color: #9ca3af; transition: transform 0.3s; margin-left: 4px; }
+.dropdown-arrow-up { transform: rotate(180deg); }
+.dropdown-search { padding: 10px; border-bottom: 1px solid #ebeef5; }
+.dropdown-search-input { width: 100%; height: 32px; border: 1px solid #dcdfe6; border-radius: 4px; padding: 0 8px; font-size: 14px; box-sizing: border-box; }
+.dropdown-options-list { max-height: 260px; }
+.dropdown-option { padding: 10px; border-bottom: 1px solid #f0f0f0; }
+.dropdown-option:last-child { border-bottom: none; }
+.material-dropdown-global-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.3); z-index: 9999; display: flex; align-items: flex-end; justify-content: center; }
+.material-dropdown-global-panel { width: 100%; max-height: 70%; background-color: #fff; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.material-code { font-weight: bold; color: #303133; margin-bottom: 4px; }
+.material-name { color: #606266; font-size: 14px; margin-bottom: 4px; }
+.material-spec { color: #909399; font-size: 12px; }
+.no-data { padding: 20px; text-align: center; color: #909399; }
 </style>
